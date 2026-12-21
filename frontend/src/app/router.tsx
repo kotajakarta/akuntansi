@@ -1,0 +1,168 @@
+import { lazy, Suspense, type ReactNode } from 'react';
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
+import { AppShell } from '@/components/layout/app-shell';
+import { ComingSoonPage } from '@/components/shared/coming-soon-page';
+import { Skeleton } from '@/components/ui/primitives';
+import { AuthBootstrap, PermissionRoute, ProtectedRoute } from '@/features/auth/components/auth-guards';
+import { LoginPage } from '@/features/auth/pages/login-page';
+import { DashboardPage } from '@/features/dashboard/pages/dashboard-page';
+
+const CategoriesPage = lazy(() => import('@/features/master-data/categories/pages/categories-page'));
+const UomsPage = lazy(() => import('@/features/master-data/uoms/pages/uoms-page'));
+const WarehousesPage = lazy(() => import('@/features/master-data/warehouses/pages/warehouses-page'));
+const TaxRatesPage = lazy(() => import('@/features/master-data/tax-rates/pages/tax-rates-page'));
+const ProductsPage = lazy(() => import('@/features/master-data/products/pages/products-page'));
+const SuppliersPage = lazy(() => import('@/features/master-data/partners/suppliers/pages/suppliers-page'));
+const CustomersPage = lazy(() => import('@/features/master-data/partners/customers/pages/customers-page'));
+const PriceListsPage = lazy(() => import('@/features/master-data/pricing/pages/price-lists-page'));
+const CompanySettingsPage = lazy(() => import('@/features/settings/company/pages/company-settings-page'));
+const UsersPage = lazy(() => import('@/features/settings/users/pages/users-page'));
+
+function PageFallback(): ReactNode {
+  return (
+    <div className="space-y-4">
+      <Skeleton className="h-8 w-56" />
+      <Skeleton className="h-64 w-full" />
+    </div>
+  );
+}
+
+function Lazy({ children }: { children: ReactNode }): ReactNode {
+  return <Suspense fallback={<PageFallback />}>{children}</Suspense>;
+}
+
+const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
+  {
+    element: <ProtectedRoute />,
+    children: [
+      {
+        element: <AppShell />,
+        children: [
+          { path: '/', element: <DashboardPage /> },
+          {
+            path: '/master/products',
+            element: (
+              <PermissionRoute permission="master.read">
+                <Lazy>
+                  <ProductsPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: '/master/categories',
+            element: (
+              <PermissionRoute permission="master.read">
+                <Lazy>
+                  <CategoriesPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: '/master/uoms',
+            element: (
+              <PermissionRoute permission="master.read">
+                <Lazy>
+                  <UomsPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: '/master/warehouses',
+            element: (
+              <PermissionRoute permission="master.read">
+                <Lazy>
+                  <WarehousesPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: '/master/suppliers',
+            element: (
+              <PermissionRoute permission="master.read">
+                <Lazy>
+                  <SuppliersPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: '/master/customers',
+            element: (
+              <PermissionRoute permission="master.read">
+                <Lazy>
+                  <CustomersPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: '/master/price-lists',
+            element: (
+              <PermissionRoute permission="master.read">
+                <Lazy>
+                  <PriceListsPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: '/master/tax-rates',
+            element: (
+              <PermissionRoute permission="master.read">
+                <Lazy>
+                  <TaxRatesPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: '/settings/company',
+            element: (
+              <PermissionRoute permission="settings.read">
+                <Lazy>
+                  <CompanySettingsPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: '/settings/users',
+            element: (
+              <PermissionRoute permission="users.read">
+                <Lazy>
+                  <UsersPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          { path: '/inventory/balances', element: <ComingSoonPage title="Saldo & Kartu Stok" /> },
+          { path: '/inventory/adjustments', element: <ComingSoonPage title="Stock Opname" /> },
+          { path: '/inventory/transfers', element: <ComingSoonPage title="Transfer Gudang" /> },
+          { path: '/purchasing/orders', element: <ComingSoonPage title="Purchase Order" /> },
+          { path: '/purchasing/receipts', element: <ComingSoonPage title="Penerimaan Barang (GRN)" /> },
+          { path: '/purchasing/bills', element: <ComingSoonPage title="Tagihan Supplier" /> },
+          { path: '/sales/orders', element: <ComingSoonPage title="Sales Order" /> },
+          { path: '/sales/deliveries', element: <ComingSoonPage title="Surat Jalan" /> },
+          { path: '/sales/invoices', element: <ComingSoonPage title="Invoice Penjualan" /> },
+          { path: '/sales/returns', element: <ComingSoonPage title="Retur Penjualan" /> },
+          { path: '/finance/cash-bank', element: <ComingSoonPage title="Kas & Bank" /> },
+          { path: '/finance/payments', element: <ComingSoonPage title="Pembayaran AP/AR" /> },
+          { path: '*', element: <Navigate to="/" replace /> },
+        ],
+      },
+    ],
+  },
+]);
+
+export function AppRouter(): ReactNode {
+  return (
+    <AuthBootstrap>
+      <RouterProvider router={router} />
+    </AuthBootstrap>
+  );
+}
