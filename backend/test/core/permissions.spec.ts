@@ -61,4 +61,33 @@ describe('permissions', () => {
   it('setiap Role terdefinisi', () => {
     expect(Object.keys(ROLE_PERMISSIONS).sort()).toEqual(Object.values(Role).sort());
   });
+
+  it('WAREHOUSE boleh terima barang & kirim, tidak boleh buat PO/SO', () => {
+    const perms = permissionsOf(['WAREHOUSE']);
+    expect(perms.has('purchasing.receive')).toBe(true);
+    expect(perms.has('sales.deliver')).toBe(true);
+    expect(perms.has('sales.return')).toBe(true);
+    expect(perms.has('purchasing.manage')).toBe(false);
+    expect(perms.has('sales.manage')).toBe(false);
+  });
+
+  it('SALES tidak boleh override harga, approve PO, atau bayar', () => {
+    const perms = permissionsOf(['SALES']);
+    expect(perms.has('sales.manage')).toBe(true);
+    expect(perms.has('sales.invoice')).toBe(true);
+    expect(perms.has('sales.return')).toBe(true);
+    expect(perms.has('sales.price_override')).toBe(false);
+    expect(perms.has('purchasing.approve')).toBe(false);
+    expect(perms.has('finance.payment')).toBe(false);
+  });
+
+  it('FINANCE boleh tagihan supplier & pembayaran, tidak boleh buat PO', () => {
+    const perms = permissionsOf(['FINANCE']);
+    expect(perms.has('purchasing.bill')).toBe(true);
+    expect(perms.has('sales.invoice')).toBe(true);
+    expect(perms.has('finance.read')).toBe(true);
+    expect(perms.has('finance.payment')).toBe(true);
+    expect(perms.has('finance.cashbank')).toBe(true);
+    expect(perms.has('purchasing.manage')).toBe(false);
+  });
 });
