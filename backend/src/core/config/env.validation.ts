@@ -1,4 +1,5 @@
 export type NodeEnv = 'development' | 'production' | 'test';
+export type TranslateProvider = 'free' | 'google_cloud' | 'disabled';
 
 export type AppEnv = {
   NODE_ENV: NodeEnv;
@@ -12,9 +13,12 @@ export type AppEnv = {
   SWAGGER_ENABLED: boolean;
   /** Jumlah reverse proxy tepercaya di depan API (0 = akses langsung, X-Forwarded-For diabaikan). */
   TRUST_PROXY: number;
+  TRANSLATE_PROVIDER: TranslateProvider;
+  GOOGLE_TRANSLATE_API_KEY?: string;
 };
 
 const NODE_ENVS: readonly NodeEnv[] = ['development', 'production', 'test'];
+const TRANSLATE_PROVIDERS: readonly TranslateProvider[] = ['free', 'google_cloud', 'disabled'];
 const MIN_JWT_SECRET_LENGTH = 32;
 
 function str(raw: Record<string, unknown>, key: string): string | undefined {
@@ -73,6 +77,16 @@ export function validateEnv(raw: Record<string, unknown>): AppEnv {
   const cookieSecure = bool(raw, 'COOKIE_SECURE', true, errors);
   if (isProduction && !cookieSecure) errors.push('COOKIE_SECURE tidak boleh false di production');
 
+  const translateProviderText = str(raw, 'TRANSLATE_PROVIDER') ?? 'free';
+  const translateProvider = TRANSLATE_PROVIDERS.find((p) => p === translateProviderText);
+  if (!translateProvider) {
+    errors.push(`TRANSLATE_PROVIDER harus salah satu dari ${TRANSLATE_PROVIDERS.join(', ')}`);
+  }
+  const googleTranslateApiKey = str(raw, 'GOOGLE_TRANSLATE_API_KEY');
+  if (translateProvider === 'google_cloud' && !googleTranslateApiKey) {
+    errors.push('GOOGLE_TRANSLATE_API_KEY wajib diisi ketika TRANSLATE_PROVIDER=google_cloud');
+  }
+
   const env: AppEnv = {
     NODE_ENV: nodeEnv ?? 'development',
     PORT: int(raw, 'PORT', 3000, 1, 65535, errors),
@@ -84,6 +98,8 @@ export function validateEnv(raw: Record<string, unknown>): AppEnv {
     COOKIE_SECURE: cookieSecure,
     SWAGGER_ENABLED: bool(raw, 'SWAGGER_ENABLED', !isProduction, errors),
     TRUST_PROXY: int(raw, 'TRUST_PROXY', 0, 0, 5, errors),
+    TRANSLATE_PROVIDER: translateProvider ?? 'free',
+    GOOGLE_TRANSLATE_API_KEY: googleTranslateApiKey,
   };
 
   if (errors.length > 0) {
