@@ -1,6 +1,6 @@
 import { Controller, Get, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { IsOptional } from 'class-validator';
+import { IsOptional, IsUUID } from 'class-validator';
 import type { Response } from 'express';
 import { IsDateOnly } from '../../common/validation/date-only';
 import { RequirePermissions } from '../../core/auth/decorators/require-permissions.decorator';
@@ -9,6 +9,10 @@ import { ReportingService, type DashboardSummary, type TrialBalanceReport } from
 class DateRangeQuery {
   @IsOptional() @IsDateOnly() from?: string;
   @IsOptional() @IsDateOnly() to?: string;
+}
+
+class PartnerExportQuery extends DateRangeQuery {
+  @IsOptional() @IsUUID() partnerCategoryId?: string;
 }
 
 @ApiTags('reporting')
@@ -38,15 +42,15 @@ export class ReportingController {
 
   @RequirePermissions('sales.read')
   @Get('exports/sales.csv')
-  async exportSales(@Query() query: DateRangeQuery, @Res() res: Response): Promise<void> {
-    const csv = await this.service.exportSalesCsv(query.from, query.to);
+  async exportSales(@Query() query: PartnerExportQuery, @Res() res: Response): Promise<void> {
+    const csv = await this.service.exportSalesCsv(query.from, query.to, query.partnerCategoryId);
     this.sendCsv(res, 'laporan-penjualan.csv', csv);
   }
 
   @RequirePermissions('purchasing.read')
   @Get('exports/purchases.csv')
-  async exportPurchases(@Query() query: DateRangeQuery, @Res() res: Response): Promise<void> {
-    const csv = await this.service.exportPurchasesCsv(query.from, query.to);
+  async exportPurchases(@Query() query: PartnerExportQuery, @Res() res: Response): Promise<void> {
+    const csv = await this.service.exportPurchasesCsv(query.from, query.to, query.partnerCategoryId);
     this.sendCsv(res, 'laporan-pembelian.csv', csv);
   }
 

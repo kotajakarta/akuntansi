@@ -66,14 +66,25 @@ describe('reporting & accounts', () => {
     expect(stockCsv.text).toContain('SKU,Produk,Gudang');
 
     const salesCsv = await http().get('/api/v1/reporting/exports/sales.csv').set(auth(sales)).expect(200);
-    expect(salesCsv.text).toContain('Nomor,Tanggal,Customer');
+    expect(salesCsv.text).toContain('Nomor,Tanggal,Customer,Kategori,Status');
 
     const purchCsv = await http().get('/api/v1/reporting/exports/purchases.csv').set(auth(finance)).expect(200);
-    expect(purchCsv.text).toContain('Nomor,Tanggal,Supplier');
+    expect(purchCsv.text).toContain('Nomor,Tanggal,Supplier,Kategori,NoFakturSupplier');
 
     const coretax = await http().get('/api/v1/reporting/exports/coretax.csv').set(auth(finance)).expect(200);
     expect(coretax.text).toContain('NomorInvoice,Tanggal,NomorFakturPajak');
 
     await http().get('/api/v1/reporting/exports/coretax.csv').set(auth(sales)).expect(403);
+  });
+
+  it('ekspor penjualan/pembelian bisa disaring per kategori partner; UUID tidak valid → 400', async () => {
+    const randomId = '00000000-0000-4000-8000-000000000000';
+    const lines = (text: string) => text.split(/\r?\n/).filter((l) => l.trim() !== '');
+    const sales1 = await http().get('/api/v1/reporting/exports/sales.csv').query({ partnerCategoryId: randomId }).set(auth(sales)).expect(200);
+    expect(lines(sales1.text)).toHaveLength(1);
+    const purch1 = await http().get('/api/v1/reporting/exports/purchases.csv').query({ partnerCategoryId: randomId }).set(auth(finance)).expect(200);
+    expect(lines(purch1.text)).toHaveLength(1);
+    await http().get('/api/v1/reporting/exports/sales.csv').query({ partnerCategoryId: 'abc' }).set(auth(sales)).expect(400);
+    await http().get('/api/v1/reporting/exports/purchases.csv').query({ partnerCategoryId: 'abc' }).set(auth(finance)).expect(400);
   });
 });

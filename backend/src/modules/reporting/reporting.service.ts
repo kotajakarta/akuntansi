@@ -218,10 +218,14 @@ export class ReportingService {
     return toCsv(['SKU', 'Produk', 'Gudang', 'Satuan', 'OnHand', 'Reserved', 'Available', 'HPP', 'Valuasi'], rows);
   }
 
-  async exportSalesCsv(from?: string, to?: string): Promise<string> {
+  async exportSalesCsv(from?: string, to?: string, partnerCategoryId?: string): Promise<string> {
     const invoices = await this.prisma.salesInvoice.findMany({
-      where: { deletedAt: null, ...(dateFilter(from, to) ? { date: dateFilter(from, to) } : {}) },
-      include: { customer: { select: { code: true, name: true } } },
+      where: {
+        deletedAt: null,
+        ...(dateFilter(from, to) ? { date: dateFilter(from, to) } : {}),
+        ...(partnerCategoryId ? { customer: { partnerCategoryId } } : {}),
+      },
+      include: { customer: { select: { code: true, name: true, partnerCategory: { select: { name: true } } } } },
       orderBy: [{ date: 'desc' }, { number: 'desc' }],
     });
 
@@ -231,6 +235,7 @@ export class ReportingService {
         inv.number,
         inv.date.toISOString().slice(0, 10),
         `${inv.customer.code} - ${inv.customer.name}`,
+        inv.customer.partnerCategory?.name ?? '',
         inv.status,
         inv.paymentStatus,
         inv.subtotal.toString(),
@@ -244,15 +249,19 @@ export class ReportingService {
       ];
     });
     return toCsv(
-      ['Nomor', 'Tanggal', 'Customer', 'Status', 'StatusBayar', 'Subtotal', 'Diskon', 'DPP', 'PPN', 'GrandTotal', 'Terbayar', 'Retur', 'Sisa'],
+      ['Nomor', 'Tanggal', 'Customer', 'Kategori', 'Status', 'StatusBayar', 'Subtotal', 'Diskon', 'DPP', 'PPN', 'GrandTotal', 'Terbayar', 'Retur', 'Sisa'],
       rows,
     );
   }
 
-  async exportPurchasesCsv(from?: string, to?: string): Promise<string> {
+  async exportPurchasesCsv(from?: string, to?: string, partnerCategoryId?: string): Promise<string> {
     const bills = await this.prisma.supplierBill.findMany({
-      where: { deletedAt: null, ...(dateFilter(from, to) ? { date: dateFilter(from, to) } : {}) },
-      include: { supplier: { select: { code: true, name: true } } },
+      where: {
+        deletedAt: null,
+        ...(dateFilter(from, to) ? { date: dateFilter(from, to) } : {}),
+        ...(partnerCategoryId ? { supplier: { partnerCategoryId } } : {}),
+      },
+      include: { supplier: { select: { code: true, name: true, partnerCategory: { select: { name: true } } } } },
       orderBy: [{ date: 'desc' }, { number: 'desc' }],
     });
 
@@ -262,6 +271,7 @@ export class ReportingService {
         b.number,
         b.date.toISOString().slice(0, 10),
         `${b.supplier.code} - ${b.supplier.name}`,
+        b.supplier.partnerCategory?.name ?? '',
         b.supplierInvoiceNo,
         b.status,
         b.paymentStatus,
@@ -275,7 +285,7 @@ export class ReportingService {
       ];
     });
     return toCsv(
-      ['Nomor', 'Tanggal', 'Supplier', 'NoFakturSupplier', 'Status', 'StatusBayar', 'Subtotal', 'Diskon', 'DPP', 'PPN', 'GrandTotal', 'Terbayar', 'Sisa'],
+      ['Nomor', 'Tanggal', 'Supplier', 'Kategori', 'NoFakturSupplier', 'Status', 'StatusBayar', 'Subtotal', 'Diskon', 'DPP', 'PPN', 'GrandTotal', 'Terbayar', 'Sisa'],
       rows,
     );
   }
