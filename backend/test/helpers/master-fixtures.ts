@@ -69,6 +69,7 @@ export type TaggedIds = {
   customers?: string[];
   priceLists?: string[];
   taxRates?: string[];
+  partnerCategories?: string[];
 };
 
 /** Soft delete data master milik test (berdasarkan id) agar hilang dari daftar. */
@@ -84,4 +85,5 @@ export async function softDeleteTagged(db: Db, ids: TaggedIds): Promise<void> {
   await db.category.updateMany({ where: where(ids.categories), data });
   await db.uom.updateMany({ where: where(ids.uoms), data });
   await db.taxRate.updateMany({ where: where(ids.taxRates), data });
+  await db.partnerCategory.updateMany({ where: where(ids.partnerCategories), data });
 }

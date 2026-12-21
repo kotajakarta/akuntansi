@@ -49,6 +49,11 @@ enum TaxIdType {
   LAINNYA
 }
 
+enum PartnerType {
+  CUSTOMER
+  SUPPLIER
+}
+
 enum DocumentType {
   PURCHASE_ORDER
   GOODS_RECEIPT
@@ -380,63 +385,89 @@ model PriceListItem {
 }
 
 model Supplier {
-  id              String          @id @default(uuid()) @db.Uuid
-  code            String
-  name            String
-  address         String?
-  city            String?
-  phone           String?
-  email           String?
-  contactPerson   String?         @map("contact_person")
-  taxIdType       TaxIdType?      @map("tax_id_type")
-  taxIdNumber     String?         @map("tax_id_number")
-  nitku           String?         @db.VarChar(22)
-  isPkp           Boolean         @default(false) @map("is_pkp")
-  paymentTermDays Int             @default(0) @map("payment_term_days")
-  isActive        Boolean         @default(true) @map("is_active")
-  createdAt       DateTime        @default(now()) @map("created_at")
-  updatedAt       DateTime        @updatedAt @map("updated_at")
-  deletedAt       DateTime?       @map("deleted_at")
-  createdById     String?         @map("created_by_id") @db.Uuid
-  updatedById     String?         @map("updated_by_id") @db.Uuid
-  purchaseOrders  PurchaseOrder[]
-  supplierBills   SupplierBill[]
-  payments        Payment[]
+  id                String           @id @default(uuid()) @db.Uuid
+  code              String
+  name              String
+  address           String?
+  city              String?
+  phone             String?
+  email             String?
+  contactPerson     String?          @map("contact_person")
+  taxIdType         TaxIdType?       @map("tax_id_type")
+  taxIdNumber       String?          @map("tax_id_number")
+  nitku             String?          @db.VarChar(22)
+  isPkp             Boolean          @default(false) @map("is_pkp")
+  paymentTermDays   Int              @default(0) @map("payment_term_days")
+  partnerCategoryId String?          @map("partner_category_id") @db.Uuid
+  partnerCategory   PartnerCategory? @relation(fields: [partnerCategoryId], references: [id])
+  isActive          Boolean          @default(true) @map("is_active")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  deletedAt         DateTime?        @map("deleted_at")
+  createdById       String?          @map("created_by_id") @db.Uuid
+  updatedById       String?          @map("updated_by_id") @db.Uuid
+  purchaseOrders    PurchaseOrder[]
+  supplierBills     SupplierBill[]
+  payments          Payment[]
 
   @@index([code])
+  @@index([partnerCategoryId])
   @@map("suppliers")
 }
 
 model Customer {
-  id              String         @id @default(uuid()) @db.Uuid
-  code            String
-  name            String
-  address         String?
-  city            String?
-  phone           String?
-  email           String?
-  contactPerson   String?        @map("contact_person")
-  taxIdType       TaxIdType?     @map("tax_id_type")
-  taxIdNumber     String?        @map("tax_id_number")
-  nitku           String?        @db.VarChar(22)
-  isPkp           Boolean        @default(false) @map("is_pkp")
-  paymentTermDays Int            @default(0) @map("payment_term_days")
-  creditLimit     Decimal        @default(0) @map("credit_limit") @db.Decimal(18, 2)
-  priceListId     String?        @map("price_list_id") @db.Uuid
-  priceList       PriceList?     @relation(fields: [priceListId], references: [id])
-  isActive        Boolean        @default(true) @map("is_active")
-  createdAt       DateTime       @default(now()) @map("created_at")
-  updatedAt       DateTime       @updatedAt @map("updated_at")
-  deletedAt       DateTime?      @map("deleted_at")
-  createdById     String?        @map("created_by_id") @db.Uuid
-  updatedById     String?        @map("updated_by_id") @db.Uuid
-  salesOrders     SalesOrder[]
-  salesInvoices   SalesInvoice[]
-  salesReturns    SalesReturn[]
-  payments        Payment[]
+  id                String           @id @default(uuid()) @db.Uuid
+  code              String
+  name              String
+  address           String?
+  city              String?
+  phone             String?
+  email             String?
+  contactPerson     String?          @map("contact_person")
+  taxIdType         TaxIdType?       @map("tax_id_type")
+  taxIdNumber       String?          @map("tax_id_number")
+  nitku             String?          @db.VarChar(22)
+  isPkp             Boolean          @default(false) @map("is_pkp")
+  paymentTermDays   Int              @default(0) @map("payment_term_days")
+  creditLimit       Decimal          @default(0) @map("credit_limit") @db.Decimal(18, 2)
+  priceListId       String?          @map("price_list_id") @db.Uuid
+  priceList         PriceList?       @relation(fields: [priceListId], references: [id])
+  partnerCategoryId String?          @map("partner_category_id") @db.Uuid
+  partnerCategory   PartnerCategory? @relation(fields: [partnerCategoryId], references: [id])
+  isActive          Boolean          @default(true) @map("is_active")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  deletedAt         DateTime?        @map("deleted_at")
+  createdById       String?          @map("created_by_id") @db.Uuid
+  updatedById       String?          @map("updated_by_id") @db.Uuid
+  salesOrders       SalesOrder[]
+  salesInvoices     SalesInvoice[]
+  salesReturns      SalesReturn[]
+  payments          Payment[]
 
   @@index([code])
+  @@index([partnerCategoryId])
   @@map("customers")
+}
+
+/// Kategori customer/supplier (terpisah dari kategori produk). Kode unik per (type, code) untuk baris aktif — lihat migrasi partner_categories.
+model PartnerCategory {
+  id          String      @id @default(uuid()) @db.Uuid
+  type        PartnerType
+  code        String
+  name        String
+  description String?
+  isActive    Boolean     @default(true) @map("is_active")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  deletedAt   DateTime?   @map("deleted_at")
+  createdById String?     @map("created_by_id") @db.Uuid
+  updatedById String?     @map("updated_by_id") @db.Uuid
+  customers   Customer[]
+  suppliers   Supplier[]
+
+  @@index([type, code])
+  @@map("partner_categories")
 }
 
 // ============================================================
