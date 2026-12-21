@@ -1,0 +1,131 @@
+import type { ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useParams } from 'react-router-dom';
+import { PrintLayout, usePrintCompany } from '@/components/print/print-layout';
+import { Skeleton } from '@/components/ui/primitives';
+import { apiGet } from '@/lib/api-client';
+import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
+import { terbilangRupiah } from '@/lib/terbilang';
+import type { PurchaseOrderItem } from './purchase-orders-page';
+
+export default function PurchaseOrderPrintPage(): ReactNode {
+  const { id } = useParams<{ id: string }>();
+  const companyQuery = usePrintCompany();
+  const poQuery = useQuery({
+    queryKey: ['purchase-orders', 'detail', id],
+    enabled: Boolean(id),
+    queryFn: async ({ signal }) => (await apiGet<PurchaseOrderItem>(`/purchase-orders/${id}`, undefined, signal)).data,
+  });
+
+  if (poQuery.isLoading || companyQuery.isLoading) {
+    return (
+      <div className="mx-auto max-w-4xl space-y-4 p-8">
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
+
+  const doc = poQuery.data;
+  if (!doc) {
+    return <div className="p-8 text-center text-sm text-destructive">Purchase Order tidak ditemukan.</div>;
+  }
+
+  return (
+    <PrintLayout
+      title="PURCHASE ORDER"
+      docNumber={`${doc.number} · ${formatDate(doc.date)}`}
+      backTo="/purchasing/orders"
+    >
+      <div className="mb-6 grid grid-cols-2 gap-4 rounded border border-slate-200 p-4 text-xs">
+        <div>
+          <p className="font-semibold uppercase text-slate-500">Kepada Supplier:</p>
+          <p className="mt-1 text-sm font-bold text-slate-900">{doc.supplier.name}</p>
+          <p className="text-slate-600">Kode: {doc.supplier.code}</p>
+        </div>
+        <div className="text-right">
+          <p className="font-semibold uppercase text-slate-500">Informasi Pengiriman:</p>
+          <p className="mt-1 text-slate-900">
+            Gudang: {doc.warehouse.code} — {doc.warehouse.name}
+          </p>
+          <p className="text-slate-600">Termin: {doc.paymentTermDays} hari</p>
+          {doc.expectedDate && <p className="text-slate-600">Est. Tiba: {formatDate(doc.expectedDate)}</p>}
+        </div>
+      </div>
+
+      <table className="w-full border-collapse text-xs">
+        <thead>
+          <tr className="border-y-2 border-slate-800 bg-slate-50 text-left">
+            <th className="py-2 px-2">No</th>
+            <th className="py-2 px-2">Kode / Produk</th>
+            <th className="py-2 px-2 text-right">Qty</th>
+            <th className="py-2 px-2">Satuan</th>
+            <th className="py-2 px-2 text-right">Harga Satuan</th>
+            <th className="py-2 px-2 text-right">Diskon</th>
+            <th className="py-2 px-2 text-right">Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          {doc.lines.map((line, i) => (
+            <tr key={line.id} className="border-b border-slate-200">
+              <td className="py-2 px-2">{i + 1}</td>
+              <td className="py-2 px-2">
+                <span className="font-mono font-medium">{line.product.sku}</span> — {line.product.name}
+              </td>
+              <td className="py-2 px-2 text-right font-mono">{formatNumber(line.qty)}</td>
+              <td className="py-2 px-2">{line.uom.code}</td>
+              <td className="py-2 px-2 text-right font-mono">{formatCurrency(line.unitPrice)}</td>
+              <td className="py-2 px-2 text-right font-mono">{formatCurrency(line.discountAmount)}</td>
+              <td className="py-2 px-2 text-right font-mono font-medium">{formatCurrency(line.lineTotal)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div className="mt-6 flex items-start justify-between gap-6">
+        <div className="flex-1 text-xs">
+          <p className="font-semibold text-slate-700">Terbilang:</p>
+          <p className="mt-1 italic text-slate-900">{terbilangRupiah(doc.grandTotal)}</p>
+          {doc.notes && (
+            <div className="mt-3">
+              <p className="font-semibold text-slate-700">Catatan:</p>
+              <p className="text-slate-600">{doc.notes}</p>
+            </div>
+          )}
+        </div>
+        <div className="w-64 space-y-1 text-xs">
+          <div className="flex justify-between">
+            <span>Subtotal</span>
+            <span className="font-mono">{formatCurrency(doc.subtotal)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>Diskon</span>
+            <span className="font-mono">-{formatCurrency(doc.discountAmount)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>PPN</span>
+            <span className="font-mono">{formatCurrency(doc.taxAmount)}</span>
+          </div>
+          <div className="flex justify-between border-t-2 border-slate-800 pt-1.5 text-sm font-bold">
+            <span>Grand Total</span>
+            <span className="font-mono">{formatCurrency(doc.grandTotal)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-12 grid grid-cols-2 gap-8 text-center text-xs">
+        <div>
+          <p className="text-slate-600">Disetujui Oleh,</p>
+          <div className="h-16" />
+          <p className="font-semibold text-slate-900">{companyQuery.data?.signatoryName || '( ............................ )'}</p>
+          {companyQuery.data?.signatoryTitle && <p className="text-slate-500">{companyQuery.data.signatoryTitle}</p>}
+        </div>
+        <div>
+          <p className="text-slate-600">Konfirmasi Supplier,</p>
+          <div className="h-16" />
+          <p className="font-semibold text-slate-900">{doc.supplier.name}</p>
+        </div>
+      </div>
+    </PrintLayout>
+  );
+}

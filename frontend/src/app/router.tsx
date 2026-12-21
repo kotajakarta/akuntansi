@@ -20,6 +20,10 @@ const UsersPage = lazy(() => import('@/features/settings/users/pages/users-page'
 const InventoryBalancesPage = lazy(() => import('@/features/inventory/pages/inventory-balances-page'));
 const StockAdjustmentsPage = lazy(() => import('@/features/inventory/pages/stock-adjustments-page'));
 const StockTransfersPage = lazy(() => import('@/features/inventory/pages/stock-transfers-page'));
+const PurchaseOrdersPage = lazy(() => import('@/features/purchasing/pages/purchase-orders-page'));
+const PurchaseOrderPrintPage = lazy(() => import('@/features/purchasing/pages/purchase-order-print-page'));
+const GoodsReceiptsPage = lazy(() => import('@/features/purchasing/pages/goods-receipts-page'));
+const SupplierBillsPage = lazy(() => import('@/features/purchasing/pages/supplier-bills-page'));
 
 function PageFallback(): ReactNode {
   return (
@@ -173,9 +177,36 @@ const router = createBrowserRouter([
               </PermissionRoute>
             ),
           },
-          { path: '/purchasing/orders', element: <ComingSoonPage title="Purchase Order" /> },
-          { path: '/purchasing/receipts', element: <ComingSoonPage title="Penerimaan Barang (GRN)" /> },
-          { path: '/purchasing/bills', element: <ComingSoonPage title="Tagihan Supplier" /> },
+          {
+            path: '/purchasing/orders',
+            element: (
+              <PermissionRoute permission="purchasing.read">
+                <Lazy>
+                  <PurchaseOrdersPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: '/purchasing/receipts',
+            element: (
+              <PermissionRoute permission="purchasing.read">
+                <Lazy>
+                  <GoodsReceiptsPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: '/purchasing/bills',
+            element: (
+              <PermissionRoute permission="purchasing.read">
+                <Lazy>
+                  <SupplierBillsPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
           { path: '/sales/orders', element: <ComingSoonPage title="Sales Order" /> },
           { path: '/sales/deliveries', element: <ComingSoonPage title="Surat Jalan" /> },
           { path: '/sales/invoices', element: <ComingSoonPage title="Invoice Penjualan" /> },
@@ -184,6 +215,16 @@ const router = createBrowserRouter([
           { path: '/finance/payments', element: <ComingSoonPage title="Pembayaran AP/AR" /> },
           { path: '*', element: <Navigate to="/" replace /> },
         ],
+      },
+      {
+        path: '/purchasing/orders/:id/print',
+        element: (
+          <PermissionRoute permission="purchasing.read">
+            <Lazy>
+              <PurchaseOrderPrintPage />
+            </Lazy>
+          </PermissionRoute>
+        ),
       },
     ],
   },
