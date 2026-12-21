@@ -31,6 +31,7 @@ const SalesInvoicePrintPage = lazy(() => import('@/features/sales/pages/sales-in
 const SalesReturnsPage = lazy(() => import('@/features/sales/pages/sales-returns-page'));
 const CashBankPage = lazy(() => import('@/features/finance/pages/cash-bank-page'));
 const PaymentsPage = lazy(() => import('@/features/finance/pages/payments-page'));
+const ReportsPage = lazy(() => import('@/features/reporting/pages/reports-page'));
 
 function PageFallback(): ReactNode {
   return (
@@ -54,6 +55,16 @@ const router = createBrowserRouter([
         element: <AppShell />,
         children: [
           { path: '/', element: <DashboardPage /> },
+          {
+            path: '/reports',
+            element: (
+              <PermissionRoute permission="reporting.read">
+                <Lazy>
+                  <ReportsPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
           {
             path: '/master/products',
             element: (

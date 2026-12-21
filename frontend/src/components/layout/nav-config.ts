@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  BarChart3,
   Boxes,
   Building2,
   ClipboardCheck,
@@ -39,7 +40,10 @@ export type NavGroup = {
 export const NAV_GROUPS: readonly NavGroup[] = [
   {
     title: 'Ringkasan',
-    items: [{ label: 'Dashboard', to: '/', icon: LayoutDashboard }],
+    items: [
+      { label: 'Dashboard', to: '/', icon: LayoutDashboard },
+      { label: 'Laporan & Export', to: '/reports', icon: BarChart3, permission: 'reporting.read' },
+    ],
   },
   {
     title: 'Master Data',
