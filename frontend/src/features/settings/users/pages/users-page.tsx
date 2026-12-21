@@ -16,6 +16,7 @@ import { ModalDialog } from '@/components/ui/modal-dialog';
 import { Badge } from '@/components/ui/primitives';
 import { ApiError, apiList, apiPatch, apiPost } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 import { ROLE_LABELS, ROLES, type Role } from '@/lib/permissions';
 
 type UserRow = {
@@ -52,6 +53,7 @@ type EditUserForm = z.infer<typeof editUserSchema>;
 type ResetPassForm = z.infer<typeof resetPassSchema>;
 
 export default function UsersPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortBy: 'createdAt', sortOrder: 'desc' });
   const qc = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
@@ -207,8 +209,8 @@ export default function UsersPage(): ReactNode {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Manajemen Pengguna"
-        description="Kelola akun pengguna, multi-peran RBAC, status aktif, dan reset password."
+        title={t('settings.users.title')}
+        description={t('settings.users.desc')}
         actions={
           <PermissionGate permission="users.manage">
             <Button
@@ -218,7 +220,7 @@ export default function UsersPage(): ReactNode {
               }}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Tambah Pengguna
+              {t('settings.users.add')}
             </Button>
           </PermissionGate>
         }

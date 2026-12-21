@@ -10,11 +10,13 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DataTableToolbar, useListParams } from '@/components/data-table/data-table-toolbar';
 import { PageHeader } from '@/components/layout/page-header';
 import { ActiveBadge, FormField, PermissionGate } from '@/components/shared/shared';
+import { TranslatedText, TranslateInputButton } from '@/components/shared/translated-text';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Checkbox, Input, Select } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ApiError, apiDelete, apiList, apiPatch, apiPost } from '@/lib/api-client';
+import { useT } from '@/lib/i18n/translations';
 
 export type CategoryItem = {
   id: string;
@@ -35,6 +37,7 @@ const categorySchema = z.object({
 type CategoryForm = z.infer<typeof categorySchema>;
 
 export default function CategoriesPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortBy: 'code', sortOrder: 'asc' });
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -114,10 +117,23 @@ export default function CategoriesPage(): ReactNode {
   };
 
   const columns: ColumnDef<CategoryItem, unknown>[] = [
-    { accessorKey: 'code', header: 'Kode', meta: { sortKey: 'code' }, cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.code}</span> },
-    { accessorKey: 'name', header: 'Nama Kategori', meta: { sortKey: 'name' } },
-    { id: 'parent', header: 'Induk', cell: ({ row }) => <span className="text-fg-muted">{row.original.parent?.name ?? '-'}</span> },
-    { id: 'status', header: 'Status', cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
+    { accessorKey: 'code', header: t('common.code'), meta: { sortKey: 'code' }, cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.code}</span> },
+    {
+      accessorKey: 'name',
+      header: t('common.name'),
+      meta: { sortKey: 'name' },
+      cell: ({ row }) => <TranslatedText text={row.original.name} />,
+    },
+    {
+      id: 'parent',
+      header: 'Parent',
+      cell: ({ row }) => (
+        <span className="text-fg-muted">
+          {row.original.parent?.name ? <TranslatedText text={row.original.parent.name} /> : '-'}
+        </span>
+      ),
+    },
+    { id: 'status', header: t('common.status'), cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
     {
       id: 'actions',
       header: '',
@@ -140,13 +156,13 @@ export default function CategoriesPage(): ReactNode {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Kategori Produk"
-        description="Kelola kategori dan struktur induk produk."
+        title={t('master.categories.title')}
+        description={t('master.categories.desc')}
         actions={
           <PermissionGate permission="master.manage">
             <Button onClick={openCreate}>
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Tambah Kategori
+              {t('master.categories.add')}
             </Button>
           </PermissionGate>
         }
@@ -155,7 +171,7 @@ export default function CategoriesPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari kode atau nama kategori..."
+        searchPlaceholder={t('common.search')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
@@ -165,9 +181,9 @@ export default function CategoriesPage(): ReactNode {
           onChange={(e) => lp.setParam('isActive', e.target.value)}
           className="w-36"
         >
-          <option value="">Semua Status</option>
-          <option value="true">Aktif</option>
-          <option value="false">Nonaktif</option>
+          <option value="">{t('common.allStatus')}</option>
+          <option value="true">{t('common.active')}</option>
+          <option value="false">{t('common.inactive')}</option>
         </Select>
       </DataTableToolbar>
 
@@ -208,8 +224,14 @@ export default function CategoriesPage(): ReactNode {
           <FormField id="cat-code" label="Kode" required error={form.formState.errors.code?.message} hint="Huruf besar, angka, titik, strip, atau garis bawah.">
             <Input id="cat-code" placeholder="ELEKTRONIK" {...form.register('code')} />
           </FormField>
-          <FormField id="cat-name" label="Nama Kategori" required error={form.formState.errors.name?.message}>
-            <Input id="cat-name" placeholder="Elektronik" {...form.register('name')} />
+          <FormField id="cat-name" label={t('common.name')} required error={form.formState.errors.name?.message}>
+            <div className="flex items-center gap-2">
+              <Input id="cat-name" placeholder="Elektronik" {...form.register('name')} />
+              <TranslateInputButton
+                value={form.watch('name')}
+                onTranslated={(val) => form.setValue('name', val, { shouldDirty: true })}
+              />
+            </div>
           </FormField>
           <FormField id="cat-parent" label="Kategori Induk">
             <Select id="cat-parent" {...form.register('parentId')}>

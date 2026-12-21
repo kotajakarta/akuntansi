@@ -15,6 +15,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ApiError, apiDelete, apiList, apiPatch, apiPost } from '@/lib/api-client';
+import { useT } from '@/lib/i18n/translations';
 
 export type UomItem = { id: string; code: string; name: string };
 
@@ -26,6 +27,7 @@ const uomSchema = z.object({
 type UomForm = z.infer<typeof uomSchema>;
 
 export default function UomsPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortBy: 'code', sortOrder: 'asc' });
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -108,8 +110,8 @@ export default function UomsPage(): ReactNode {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Satuan (UOM)"
-        description="Unit pengukuran dasar dan alternatif untuk produk."
+        title={t('master.uoms.title')}
+        description={t('master.uoms.desc')}
         actions={
           <PermissionGate permission="master.manage">
             <Button
@@ -120,7 +122,7 @@ export default function UomsPage(): ReactNode {
               }}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Tambah Satuan
+              {t('master.uoms.add')}
             </Button>
           </PermissionGate>
         }

@@ -15,6 +15,7 @@ import { Checkbox, Input, Select } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ApiError, apiList, apiPatch, apiPost } from '@/lib/api-client';
 import { formatDate } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 
 export type TaxRateItem = {
   id: string;
@@ -48,6 +49,7 @@ type CreateTaxForm = z.infer<typeof createTaxSchema>;
 type EditTaxForm = z.infer<typeof editTaxSchema>;
 
 export default function TaxRatesPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortBy: 'code', sortOrder: 'asc' });
   const qc = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
@@ -154,8 +156,8 @@ export default function TaxRatesPage(): ReactNode {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Tarif Pajak"
-        description="Tarif PPN dan faktor DPP (mis. 12% × 11/12 sesuai PMK 131/2024). Persentase tarif tidak dapat diubah setelah dibuat."
+        title={t('master.taxRates.title')}
+        description={t('master.taxRates.desc')}
         actions={
           <PermissionGate permission="master.manage">
             <Button

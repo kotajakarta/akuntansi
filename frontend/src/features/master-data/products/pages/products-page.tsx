@@ -10,6 +10,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DataTableToolbar, useListParams } from '@/components/data-table/data-table-toolbar';
 import { PageHeader } from '@/components/layout/page-header';
 import { ActiveBadge, FormField, PermissionGate } from '@/components/shared/shared';
+import { TranslatedText, TranslateInputButton } from '@/components/shared/translated-text';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
@@ -17,6 +18,7 @@ import { ModalDialog } from '@/components/ui/modal-dialog';
 import { Badge } from '@/components/ui/primitives';
 import { ApiError, apiDelete, apiList, apiPatch, apiPost } from '@/lib/api-client';
 import { formatCurrency, formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 import type { CategoryItem } from '@/features/master-data/categories/pages/categories-page';
 import type { UomItem } from '@/features/master-data/uoms/pages/uoms-page';
 import { ProductUomsDialog, type ProductItem } from '../components/product-uoms-dialog';
@@ -37,6 +39,7 @@ const productSchema = z.object({
 type ProductForm = z.infer<typeof productSchema>;
 
 export default function ProductsPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortBy: 'sku', sortOrder: 'asc' });
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -187,18 +190,22 @@ export default function ProductsPage(): ReactNode {
     },
     {
       accessorKey: 'name',
-      header: 'Nama Produk',
+      header: t('common.product'),
       meta: { sortKey: 'name' },
       cell: ({ row }) => (
         <div>
-          <p className="font-medium text-fg">{row.original.name}</p>
-          <p className="text-xs text-fg-muted">{row.original.category?.name ?? 'Tanpa kategori'}</p>
+          <p className="font-medium text-fg">
+            <TranslatedText text={row.original.name} />
+          </p>
+          <p className="text-xs text-fg-muted">
+            {row.original.category?.name ? <TranslatedText text={row.original.category.name} /> : '-'}
+          </p>
         </div>
       ),
     },
     {
       id: 'uom',
-      header: 'Satuan',
+      header: t('common.unit'),
       cell: ({ row }) => (
         <div className="flex flex-wrap items-center gap-1">
           <Badge variant="neutral">{row.original.baseUom.code}</Badge>
@@ -210,23 +217,23 @@ export default function ProductsPage(): ReactNode {
     },
     {
       id: 'avgCost',
-      header: 'HPP (Moving Avg)',
+      header: t('inv.balances.avgCost'),
       meta: { align: 'right' },
       cell: ({ row }) => formatCurrency(row.original.avgCost),
     },
     {
       id: 'sellPrice',
-      header: 'Harga Jual',
+      header: t('common.price'),
       meta: { align: 'right' },
       cell: ({ row }) => formatCurrency(row.original.sellPrice),
     },
     {
       id: 'minStock',
-      header: 'Min Stok',
+      header: 'Min',
       meta: { align: 'right' },
       cell: ({ row }) => formatNumber(row.original.minStock),
     },
-    { id: 'status', header: 'Status', cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
+    { id: 'status', header: t('common.status'), cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
     {
       id: 'actions',
       header: '',
@@ -271,13 +278,13 @@ export default function ProductsPage(): ReactNode {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Produk"
-        description="Katalog barang, harga jual dasar, HPP moving average otomatis, dan konversi multi-satuan."
+        title={t('master.products.title')}
+        description={t('master.products.desc')}
         actions={
           <PermissionGate permission="products.manage">
             <Button onClick={openCreate}>
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Tambah Produk
+              {t('master.products.add')}
             </Button>
           </PermissionGate>
         }
@@ -286,12 +293,12 @@ export default function ProductsPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari SKU, nama, atau barcode..."
+        searchPlaceholder={t('master.products.search')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
         <Select aria-label="Filter kategori" value={categoryFilter} onChange={(e) => lp.setParam('categoryId', e.target.value)} className="w-44">
-          <option value="">Semua Kategori</option>
+          <option value="">{t('common.all')}</option>
           {(categoriesQuery.data?.items ?? []).map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -299,9 +306,9 @@ export default function ProductsPage(): ReactNode {
           ))}
         </Select>
         <Select aria-label="Filter status" value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
-          <option value="">Semua Status</option>
-          <option value="true">Aktif</option>
-          <option value="false">Nonaktif</option>
+          <option value="">{t('common.allStatus')}</option>
+          <option value="true">{t('common.active')}</option>
+          <option value="false">{t('common.inactive')}</option>
         </Select>
       </DataTableToolbar>
 
@@ -345,8 +352,14 @@ export default function ProductsPage(): ReactNode {
               <Input id="prod-barcode" placeholder="899..." {...form.register('barcode')} />
             </FormField>
           </div>
-          <FormField id="prod-name" label="Nama Produk" required error={form.formState.errors.name?.message}>
-            <Input id="prod-name" placeholder="Kertas HVS A4 80gsm" {...form.register('name')} />
+          <FormField id="prod-name" label={t('common.name')} required error={form.formState.errors.name?.message}>
+            <div className="flex items-center gap-2">
+              <Input id="prod-name" placeholder="Kertas HVS A4 80gsm" {...form.register('name')} />
+              <TranslateInputButton
+                value={form.watch('name')}
+                onTranslated={(val) => form.setValue('name', val, { shouldDirty: true })}
+              />
+            </div>
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField id="prod-cat" label="Kategori">
@@ -384,8 +397,16 @@ export default function ProductsPage(): ReactNode {
               <Input id="prod-min" inputMode="decimal" {...form.register('minStock')} />
             </FormField>
           </div>
-          <FormField id="prod-desc" label="Deskripsi">
-            <Textarea id="prod-desc" placeholder="Catatan spesifikasi produk..." {...form.register('description')} />
+          <FormField id="prod-desc" label={t('common.description')}>
+            <div className="space-y-1.5">
+              <Textarea id="prod-desc" placeholder="Catatan spesifikasi produk..." {...form.register('description')} />
+              <div className="flex justify-end">
+                <TranslateInputButton
+                  value={form.watch('description')}
+                  onTranslated={(val) => form.setValue('description', val, { shouldDirty: true })}
+                />
+              </div>
+            </div>
           </FormField>
           <div className="flex flex-wrap gap-6 text-sm">
             <label className="flex items-center gap-2">

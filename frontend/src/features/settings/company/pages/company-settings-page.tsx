@@ -7,10 +7,12 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { PageHeader } from '@/components/layout/page-header';
 import { ErrorState, FormField } from '@/components/shared/shared';
+import { TranslateInputButton } from '@/components/shared/translated-text';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
 import { Card, Skeleton } from '@/components/ui/primitives';
 import { ApiError, apiGet, apiList, apiPatch } from '@/lib/api-client';
+import { useT } from '@/lib/i18n/translations';
 import { hasPermission } from '@/lib/permissions';
 import { useAuthStore } from '@/stores/auth.store';
 import type { TaxRateItem } from '@/features/master-data/tax-rates/pages/tax-rates-page';
@@ -67,6 +69,7 @@ const companySchema = z.object({
 type CompanyForm = z.infer<typeof companySchema>;
 
 export default function CompanySettingsPage(): ReactNode {
+  const { t } = useT();
   const roles = useAuthStore((s) => s.user?.roles);
   const canEdit = hasPermission(roles, 'settings.manage');
   const qc = useQueryClient();
@@ -193,12 +196,8 @@ export default function CompanySettingsPage(): ReactNode {
   return (
     <div className="max-w-5xl space-y-6">
       <PageHeader
-        title="Pengaturan Perusahaan"
-        description={
-          canEdit
-            ? 'Identitas perusahaan yang ditampilkan di seluruh dokumen cetak, pajak, dan transaksi.'
-            : 'Mode baca saja. Hanya Super Admin yang dapat mengubah pengaturan perusahaan.'
-        }
+        title={t('settings.company.title')}
+        description={t('settings.company.desc')}
       />
 
       <form onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-6">
@@ -303,8 +302,18 @@ export default function CompanySettingsPage(): ReactNode {
               <Input id="cs-sigt" disabled={!canEdit} {...form.register('signatoryTitle')} />
             </FormField>
           </div>
-          <FormField id="cs-foot" label="Catatan Kaki Invoice">
-            <Textarea id="cs-foot" disabled={!canEdit} {...form.register('invoiceFooter')} />
+          <FormField id="cs-foot" label="Catatan Kaki Invoice / Invoice Footer">
+            <div className="space-y-1.5">
+              <Textarea id="cs-foot" disabled={!canEdit} {...form.register('invoiceFooter')} />
+              {canEdit ? (
+                <div className="flex justify-end">
+                  <TranslateInputButton
+                    value={form.watch('invoiceFooter')}
+                    onTranslated={(val) => form.setValue('invoiceFooter', val, { shouldDirty: true })}
+                  />
+                </div>
+              ) : null}
+            </div>
           </FormField>
         </Card>
 
@@ -312,7 +321,7 @@ export default function CompanySettingsPage(): ReactNode {
           <div className="flex justify-end">
             <Button type="submit" loading={saveMutation.isPending}>
               <Save className="h-4 w-4" aria-hidden="true" />
-              Simpan Perubahan
+              {t('common.save')}
             </Button>
           </div>
         ) : null}

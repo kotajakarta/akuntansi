@@ -17,6 +17,7 @@ import { ModalDialog } from '@/components/ui/modal-dialog';
 import { Badge } from '@/components/ui/primitives';
 import { ApiError, apiDelete, apiList, apiPatch, apiPost } from '@/lib/api-client';
 import { formatCurrency } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 import type { PriceListItem } from '@/features/master-data/pricing/pages/price-lists-page';
 import { buildPartnerPayload, partnerBaseSchema, TAX_ID_TYPES, type PartnerBaseValues, type TaxIdType } from '../../tax-identity.schema';
 
@@ -49,6 +50,7 @@ const termsSchema = z.object({
 type TermsForm = z.infer<typeof termsSchema>;
 
 export default function CustomersPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortBy: 'code', sortOrder: 'asc' });
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -240,8 +242,8 @@ export default function CustomersPage(): ReactNode {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Customer"
-        description="Data pelanggan, identitas pajak, serta pengaturan batas kredit dan daftar harga (khusus Finance/Manager)."
+        title={t('master.customers.title')}
+        description={t('master.customers.desc')}
         actions={
           <PermissionGate permission="customers.manage">
             <Button

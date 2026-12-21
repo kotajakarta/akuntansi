@@ -16,6 +16,7 @@ import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { Badge } from '@/components/ui/primitives';
 import { ApiError, apiDelete, apiList, apiPatch, apiPost } from '@/lib/api-client';
+import { useT } from '@/lib/i18n/translations';
 import { buildPartnerPayload, partnerBaseSchema, TAX_ID_TYPES, type TaxIdType } from '../../tax-identity.schema';
 
 export type SupplierItem = {
@@ -42,6 +43,7 @@ const supplierSchema = partnerBaseSchema.and(
 type SupplierForm = z.infer<typeof supplierSchema>;
 
 export default function SuppliersPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortBy: 'code', sortOrder: 'asc' });
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -194,8 +196,8 @@ export default function SuppliersPage(): ReactNode {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Supplier"
-        description="Data pemasok, status PKP/NPWP, dan termin pembayaran pembelian."
+        title={t('master.suppliers.title')}
+        description={t('master.suppliers.desc')}
         actions={
           <PermissionGate permission="suppliers.manage">
             <Button

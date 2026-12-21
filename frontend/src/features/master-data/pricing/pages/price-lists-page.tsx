@@ -16,6 +16,7 @@ import { Checkbox, Input, Select } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ApiError, apiDelete, apiList, apiPatch, apiPost } from '@/lib/api-client';
 import { formatDate } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 import { PriceListItemsDialog } from '../components/price-list-items-dialog';
 
 export type PriceListItem = {
@@ -38,6 +39,7 @@ const priceListSchema = z.object({
 type PriceListForm = z.infer<typeof priceListSchema>;
 
 export default function PriceListsPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortBy: 'code', sortOrder: 'asc' });
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -166,8 +168,8 @@ export default function PriceListsPage(): ReactNode {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Daftar Harga"
-        description="Tier harga grosir, retail, atau promo berdasarkan kuantitas minimum dan masa berlaku."
+        title={t('master.priceLists.title')}
+        description={t('master.priceLists.desc')}
         actions={
           <PermissionGate permission="pricelists.manage">
             <Button
@@ -178,7 +180,7 @@ export default function PriceListsPage(): ReactNode {
               }}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Tambah Daftar Harga
+              {t('master.priceLists.add')}
             </Button>
           </PermissionGate>
         }

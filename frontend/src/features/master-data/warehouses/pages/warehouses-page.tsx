@@ -16,6 +16,7 @@ import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { Badge } from '@/components/ui/primitives';
 import { ApiError, apiDelete, apiList, apiPatch, apiPost } from '@/lib/api-client';
+import { useT } from '@/lib/i18n/translations';
 
 export type WarehouseItem = {
   id: string;
@@ -37,6 +38,7 @@ const warehouseSchema = z.object({
 type WarehouseForm = z.infer<typeof warehouseSchema>;
 
 export default function WarehousesPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortBy: 'code', sortOrder: 'asc' });
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -158,8 +160,8 @@ export default function WarehousesPage(): ReactNode {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Gudang"
-        description="Kelola lokasi penyimpanan stok normal dan gudang barang rusak."
+        title={t('master.warehouses.title')}
+        description={t('master.warehouses.desc')}
         actions={
           <PermissionGate permission="master.manage">
             <Button
@@ -170,7 +172,7 @@ export default function WarehousesPage(): ReactNode {
               }}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Tambah Gudang
+              {t('master.warehouses.add')}
             </Button>
           </PermissionGate>
         }
