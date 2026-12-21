@@ -3,42 +3,53 @@
 :root {
   color-scheme: light dark;
 
-  --bg: light-dark(#f8fafc, #09090b);
-  --surface: light-dark(#ffffff, #111114);
-  --surface-subtle: light-dark(#f1f5f9, #18181b);
-  --surface-hover: light-dark(#f1f5f9, #27272a);
-  --border: light-dark(#e2e8f0, #27272a);
-  --border-strong: light-dark(#cbd5e1, #3f3f46);
+  /* Stripe-inspired crisp cool-slate neutral surfaces */
+  --bg: light-dark(#f7f9fc, #0a0c10);
+  --surface: light-dark(#ffffff, #11141b);
+  --surface-subtle: light-dark(#f3f6fa, #171b24);
+  --surface-hover: light-dark(#eef2f7, #1e2430);
+  --sidebar: light-dark(#fbfcfe, #0d1017);
+  --border: light-dark(#e3e8ee, #232936);
+  --border-strong: light-dark(#cfd7df, #333c4d);
 
-  --fg: light-dark(#0f172a, #fafafa);
-  --fg-muted: light-dark(#475569, #a1a1aa);
-  --fg-subtle: light-dark(#64748b, #71717a);
+  /* Typography colors — Stripe deep navy slate in light mode, crisp white-slate in dark */
+  --fg: light-dark(#0a2540, #f4f6fa);
+  --fg-muted: light-dark(#425466, #9aa5b8);
+  --fg-subtle: light-dark(#697386, #6b768a);
 
-  --primary: light-dark(#2563eb, #3b82f6);
-  --primary-hover: light-dark(#1d4ed8, #2563eb);
+  /* Stripe Indigo Brand Accent */
+  --primary: light-dark(#635bff, #7a73ff);
+  --primary-hover: light-dark(#5147e5, #635bff);
   --primary-fg: #ffffff;
-  --primary-muted: light-dark(#eff6ff, #172554);
+  --primary-muted: light-dark(#f0efff, #1f1d45);
 
-  --success: light-dark(#15803d, #22c55e);
-  --success-fg: light-dark(#14532d, #bbf7d0);
-  --success-muted: light-dark(#f0fdf4, #052e16);
+  /* Semantic tokens (WCAG AA compliant) */
+  --success: light-dark(#0e9f6e, #34d399);
+  --success-fg: light-dark(#065f46, #a7f3d0);
+  --success-muted: light-dark(#ecfdf5, #062c20);
 
-  --warning: light-dark(#b45309, #f59e0b);
-  --warning-fg: light-dark(#78350f, #fde68a);
-  --warning-muted: light-dark(#fffbeb, #451a03);
+  --warning: light-dark(#c27803, #fbbf24);
+  --warning-fg: light-dark(#7c2d12, #fde68a);
+  --warning-muted: light-dark(#fffbeb, #332006);
 
-  --destructive: light-dark(#dc2626, #ef4444);
-  --destructive-hover: light-dark(#b91c1c, #dc2626);
+  --destructive: light-dark(#df1b41, #f87171);
+  --destructive-hover: light-dark(#c01436, #ef4444);
   --destructive-fg: #ffffff;
-  --destructive-muted: light-dark(#fef2f2, #450a0a);
+  --destructive-muted: light-dark(#fff1f3, #3a0d16);
 
-  --info: light-dark(#0369a1, #38bdf8);
-  --info-fg: light-dark(#0c4a6e, #bae6fd);
-  --info-muted: light-dark(#f0f9ff, #082f49);
+  --info: light-dark(#0073e6, #38bdf8);
+  --info-fg: light-dark(#075985, #bae6fd);
+  --info-muted: light-dark(#f0f8ff, #082840);
 
-  --ring: light-dark(#2563eb, #60a5fa);
+  --ring: light-dark(rgb(99 91 255 / 0.28), rgb(122 115 255 / 0.38));
   --radius: 0.5rem;
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --radius-lg: 0.75rem;
+
+  /* Multi-layer Stripe hairline shadows */
+  --shadow-xs: 0 1px 1px 0 rgb(10 37 64 / 0.04), 0 1px 2px 0 rgb(10 37 64 / 0.03);
+  --shadow-sm: 0 1px 2px 0 rgb(10 37 64 / 0.05), 0 2px 6px -1px rgb(10 37 64 / 0.04);
+  --shadow-md: 0 4px 12px -2px rgb(10 37 64 / 0.08), 0 2px 4px -2px rgb(10 37 64 / 0.04);
+  --shadow-dialog: 0 24px 48px -12px rgb(10 37 64 / 0.24), 0 0 0 1px rgb(10 37 64 / 0.06);
 
   accent-color: var(--primary);
 }
@@ -56,6 +67,7 @@
   --color-surface: var(--surface);
   --color-surface-subtle: var(--surface-subtle);
   --color-surface-hover: var(--surface-hover);
+  --color-sidebar: var(--sidebar);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-fg: var(--fg);
@@ -80,7 +92,9 @@
   --color-info-muted: var(--info-muted);
   --color-ring: var(--ring);
   --radius-md: var(--radius);
+  --radius-lg: var(--radius-lg);
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 body {
@@ -91,6 +105,7 @@ body {
   line-height: 1.5;
   font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
 }
 
@@ -98,7 +113,27 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Native <dialog> modal scroll containment (Modern Web Guidance: dialog) */
+/* Custom crisp select chevron (menghilangkan panah native browser yang kaku) */
+.select-control {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23697386' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.95rem 0.95rem;
+}
+
+/* Native <dialog> modal scroll containment & Stripe-like entrance */
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 dialog:modal {
   overscroll-behavior: contain;
   background: transparent;
@@ -111,18 +146,20 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background-color: rgb(15 23 42 / 0.55);
+  background-color: rgb(10 37 64 / 0.42);
+  backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
-/* Responsive DataTable wrapper (Modern Web Guidance: responsive-table) */
+/* Responsive DataTable wrapper */
 .table-wrapper {
   overflow: auto;
   max-inline-size: 100%;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   background-color: var(--surface);
+  box-shadow: var(--shadow-xs);
 }
 
 .table-wrapper table {
@@ -135,6 +172,12 @@ dialog::backdrop {
   position: sticky;
   inset-block-start: 0;
   z-index: 1;
+}
+
+/* Subtle modern scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -157,7 +200,7 @@ dialog::backdrop {
   body,
   main {
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #0a2540 !important;
     padding: 0 !important;
     margin: 0 !important;
   }

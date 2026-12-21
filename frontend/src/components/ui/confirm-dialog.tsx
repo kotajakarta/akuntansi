@@ -61,21 +61,21 @@ export function ConfirmDialog({
 
   return (
     <dialog ref={ref} aria-labelledby={titleId} className="overflow-visible">
-      <div className="w-[420px] max-w-[calc(100vw-2rem)] rounded-md border border-border bg-surface p-5 shadow-lg">
-        <div className="flex items-start gap-3">
+      <div className="w-[430px] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-surface p-6 shadow-[var(--shadow-dialog)] animate-[dialog-in_150ms_ease-out]">
+        <div className="flex items-start gap-3.5">
           {destructive ? (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-destructive-muted text-destructive">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-destructive-muted text-destructive">
               <AlertTriangle className="h-4 w-4" aria-hidden="true" />
             </div>
           ) : null}
           <div className="min-w-0">
-            <h1 id={titleId} className="text-base font-semibold text-fg">
+            <h1 id={titleId} className="text-base font-semibold tracking-[-0.015em] text-fg">
               {title}
             </h1>
-            <p className="mt-1 text-sm text-fg-muted">{description}</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-fg-muted">{description}</p>
           </div>
         </div>
-        <div className="mt-5 flex items-center justify-end gap-2">
+        <div className="mt-6 flex items-center justify-end gap-2">
           <Button variant="outline" onClick={onClose} autoFocus disabled={loading}>
             {cancelLabel}
           </Button>

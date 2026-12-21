@@ -84,8 +84,8 @@ export function DataTable<TData>({
   return (
     <div className="space-y-3">
       <div tabIndex={0} role="region" aria-label={label} className="table-wrapper">
-        <table className="text-left text-sm">
-          <thead className="bg-surface-subtle text-xs font-medium text-fg-muted">
+        <table className="text-left text-[13px]">
+          <thead className="bg-surface-subtle/75 text-[11px] font-semibold uppercase tracking-[0.05em] text-fg-subtle">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
@@ -98,7 +98,7 @@ export function DataTable<TData>({
                       key={header.id}
                       scope="col"
                       className={cn(
-                        'border-b border-border px-3.5 py-2.5 whitespace-nowrap',
+                        'border-b border-border px-4 py-2.5 whitespace-nowrap',
                         alignRight && 'text-right',
                       )}
                     >
@@ -107,7 +107,7 @@ export function DataTable<TData>({
                           type="button"
                           onClick={() => onSortChange(sortKey)}
                           className={cn(
-                            'inline-flex items-center gap-1 font-medium hover:text-fg focus-visible:outline-none focus-visible:underline cursor-pointer',
+                            'inline-flex items-center gap-1 font-semibold uppercase tracking-[0.05em] hover:text-fg focus-visible:outline-none focus-visible:underline cursor-pointer',
                             alignRight && 'flex-row-reverse',
                           )}
                         >
@@ -131,26 +131,26 @@ export function DataTable<TData>({
               </tr>
             ))}
           </thead>
-          <tbody className="divide-y divide-border bg-surface">
+          <tbody className="divide-y divide-border/70 bg-surface">
             {isLoading
               ? Array.from({ length: 6 }).map((_, idx) => (
                   <tr key={idx} data-testid="table-skeleton-row">
                     {columns.map((_col, cIdx) => (
-                      <td key={cIdx} className="px-3.5 py-3">
+                      <td key={cIdx} className="px-4 py-3">
                         <Skeleton className="h-4 w-full max-w-[160px]" />
                       </td>
                     ))}
                   </tr>
                 ))
               : table.getRowModel().rows.map((row) => (
-                  <tr key={row.id} className="transition-colors hover:bg-surface-hover/50">
+                  <tr key={row.id} className="transition-colors duration-100 hover:bg-surface-subtle/60">
                     {row.getVisibleCells().map((cell) => {
                       const colMeta = cell.column.columnDef.meta as { align?: 'left' | 'right' } | undefined;
                       return (
                         <td
                           key={cell.id}
                           className={cn(
-                            'px-3.5 py-2.5 align-middle text-fg',
+                            'px-4 py-3 align-middle text-fg',
                             colMeta?.align === 'right' && 'text-right tabular-nums',
                           )}
                         >
@@ -165,10 +165,10 @@ export function DataTable<TData>({
       </div>
 
       {meta && onPageChange ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-fg-muted">
           <span className="tabular-nums">
-            Halaman <strong className="font-medium text-fg">{meta.page}</strong> dari{' '}
-            <strong className="font-medium text-fg">{Math.max(1, meta.totalPages)}</strong> ({meta.total} data)
+            Halaman <strong className="font-semibold text-fg">{meta.page}</strong> dari{' '}
+            <strong className="font-semibold text-fg">{Math.max(1, meta.totalPages)}</strong> · {meta.total} data
           </span>
           <div className="flex items-center gap-1.5">
             <Button

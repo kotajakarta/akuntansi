@@ -125,6 +125,11 @@ export function AppShell(): ReactNode {
 
   const currentLabel = ROUTE_LABELS[location.pathname] ?? 'Halaman';
   const companyName = companyQuery.data?.name ?? 'Mini-ERP';
+  const userInitials = (user?.fullName ?? 'U')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((s) => s[0]?.toUpperCase() ?? '')
+    .join('');
 
   const handleLogout = async (): Promise<void> => {
     try {
@@ -138,13 +143,18 @@ export function AppShell(): ReactNode {
   };
 
   const renderSidebarNav = (isCompact: boolean): ReactNode => (
-    <div className="flex h-full flex-col">
-      <div className="flex h-14 items-center justify-between border-b border-border px-3.5">
+    <div className="flex h-full flex-col bg-sidebar">
+      <div className="flex h-14 items-center justify-between border-b border-border/80 px-3.5">
         <Link to="/" className="flex min-w-0 items-center gap-2.5 font-semibold text-fg">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-fg">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#635bff] to-[#4f46e5] text-[11px] font-bold tracking-tight text-white shadow-[0_2px_6px_rgb(99_91_255/0.35)]">
             ERP
           </div>
-          {!isCompact ? <span className="truncate text-sm">{companyName}</span> : null}
+          {!isCompact ? (
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-semibold tracking-[-0.01em] text-fg">{companyName}</p>
+              <p className="truncate text-[10px] font-medium text-fg-subtle">Enterprise Suite</p>
+            </div>
+          ) : null}
         </Link>
         {!isCompact ? (
           <Button
@@ -152,14 +162,14 @@ export function AppShell(): ReactNode {
             size="icon"
             onClick={() => setCollapsed(true)}
             aria-label="Perkecil sidebar"
-            className="hidden h-8 w-8 lg:inline-flex"
+            className="hidden h-7 w-7 text-fg-subtle hover:text-fg lg:inline-flex"
           >
             <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
           </Button>
         ) : null}
       </div>
 
-      <nav aria-label="Navigasi utama" className="flex-1 space-y-3 overflow-y-auto px-2.5 py-4">
+      <nav aria-label="Navigasi utama" className="flex-1 space-y-3.5 overflow-y-auto px-2.5 py-4">
         {visibleGroups.map((group) => {
           const isGroupCollapsed = Boolean(collapsedGroups[group.title]);
           const hasActiveItem = group.items.some((item) =>
@@ -175,8 +185,8 @@ export function AppShell(): ReactNode {
                   aria-expanded={!isGroupCollapsed}
                   aria-controls={listId}
                   className={cn(
-                    'mb-1 flex w-full items-center justify-between rounded-md px-2.5 py-1 text-left text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer',
-                    'hover:bg-surface-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    'mb-1 flex w-full items-center justify-between rounded-md px-2.5 py-1 text-left text-[10.5px] font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer',
+                    'hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     hasActiveItem && isGroupCollapsed ? 'text-primary' : 'text-fg-subtle',
                   )}
                 >
@@ -202,12 +212,12 @@ export function AppShell(): ReactNode {
                           title={isCompact ? item.label : undefined}
                           className={({ isActive }) =>
                             cn(
-                              'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors duration-150',
+                              'relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-all duration-150',
                               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                               isActive
-                                ? 'bg-primary-muted text-primary'
-                                : 'text-fg-muted hover:bg-surface-hover hover:text-fg',
-                              isCompact && 'justify-center px-0',
+                                ? 'bg-surface text-primary font-semibold shadow-[var(--shadow-xs)] ring-1 ring-border/80 before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-primary'
+                                : 'text-fg-muted hover:bg-surface-hover/80 hover:text-fg',
+                              isCompact && 'justify-center px-0 py-2 before:hidden',
                             )
                           }
                         >
@@ -224,7 +234,7 @@ export function AppShell(): ReactNode {
         })}
       </nav>
 
-      <div className="border-t border-border p-2.5">
+      <div className="border-t border-border/80 p-2.5">
         {isCompact ? (
           <Button
             variant="ghost"
@@ -236,10 +246,15 @@ export function AppShell(): ReactNode {
             <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
           </Button>
         ) : (
-          <div className="flex items-center justify-between gap-2 rounded-md bg-surface-subtle px-2.5 py-2">
-            <div className="min-w-0">
-              <p className="truncate text-xs font-medium text-fg">{user?.fullName ?? 'Pengguna'}</p>
-              <p className="truncate text-[11px] text-fg-subtle">{user?.roles.join(', ')}</p>
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-surface px-2.5 py-2 shadow-[var(--shadow-xs)]">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-muted text-[11px] font-semibold text-primary">
+                {userInitials || 'U'}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-fg">{user?.fullName ?? 'Pengguna'}</p>
+                <p className="truncate text-[10.5px] text-fg-subtle">{user?.roles.join(', ')}</p>
+              </div>
             </div>
             <Button
               variant="ghost"
@@ -247,9 +262,9 @@ export function AppShell(): ReactNode {
               onClick={handleLogout}
               aria-label="Keluar"
               title="Keluar"
-              className="h-8 w-8 shrink-0"
+              className="h-7 w-7 shrink-0 text-fg-subtle hover:text-destructive"
             >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           </div>
         )}
@@ -262,8 +277,8 @@ export function AppShell(): ReactNode {
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          'hidden shrink-0 border-r border-border bg-surface transition-[width] duration-150 lg:block',
-          collapsed ? 'w-16' : 'w-60',
+          'hidden shrink-0 border-r border-border/80 bg-sidebar transition-[width] duration-150 lg:block',
+          collapsed ? 'w-16' : 'w-64',
         )}
       >
         <div className="sticky top-0 h-dvh">{renderSidebarNav(collapsed)}</div>
@@ -272,9 +287,9 @@ export function AppShell(): ReactNode {
       {/* Mobile Drawer */}
       {mobileOpen ? (
         <div className="fixed inset-0 z-40 flex lg:hidden">
-          <div className="fixed inset-0 bg-slate-900/50" onClick={() => setMobileOpen(false)} aria-hidden="true" />
-          <aside className="relative z-50 w-64 max-w-[85vw] border-r border-border bg-surface shadow-xl">
-            <div className="absolute right-2 top-3">
+          <div className="fixed inset-0 bg-[#0a2540]/40 backdrop-blur-[2px]" onClick={() => setMobileOpen(false)} aria-hidden="true" />
+          <aside className="relative z-50 w-64 max-w-[85vw] border-r border-border bg-sidebar shadow-xl">
+            <div className="absolute right-2 top-3 z-10">
               <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} aria-label="Tutup menu">
                 <X className="h-4 w-4" aria-hidden="true" />
               </Button>
@@ -286,7 +301,7 @@ export function AppShell(): ReactNode {
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border bg-surface/95 px-4 backdrop-blur lg:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border/80 bg-surface/85 px-4 backdrop-blur-md lg:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <Button
               variant="ghost"
@@ -297,36 +312,37 @@ export function AppShell(): ReactNode {
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </Button>
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-fg-muted">
-              <Link to="/" className="hover:text-fg">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-fg-muted">
+              <Link to="/" className="transition-colors hover:text-fg">
                 Beranda
               </Link>
               {location.pathname !== '/' ? (
                 <>
                   <ChevronRight className="h-3.5 w-3.5 text-fg-subtle" aria-hidden="true" />
-                  <span className="truncate font-medium text-fg">{currentLabel}</span>
+                  <span className="truncate font-semibold text-fg">{currentLabel}</span>
                 </>
               ) : null}
             </nav>
           </div>
 
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
+            <button
+              type="button"
               onClick={() => {
                 setPaletteQuery('');
                 setPaletteOpen(true);
               }}
-              className="hidden gap-2 text-fg-muted sm:inline-flex"
+              className="hidden h-8 items-center gap-3 rounded-lg border border-border bg-surface-subtle/70 px-3 text-xs text-fg-subtle shadow-[var(--shadow-xs)] transition-all hover:border-border-strong hover:bg-surface hover:text-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring sm:inline-flex cursor-pointer"
               aria-label="Pencarian cepat (Ctrl+K)"
             >
-              <Search className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Cari menu...</span>
-              <kbd className="rounded border border-border bg-surface-subtle px-1.5 py-0.5 text-[10px] font-medium">
+              <span className="inline-flex items-center gap-1.5">
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Cari menu...</span>
+              </span>
+              <kbd className="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] font-medium text-fg-subtle shadow-[0_1px_0_var(--border)]">
                 Ctrl K
               </kbd>
-            </Button>
+            </button>
             <Button
               variant="ghost"
               size="icon"
@@ -339,7 +355,7 @@ export function AppShell(): ReactNode {
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 lg:p-7">
           <Outlet />
         </main>
       </div>

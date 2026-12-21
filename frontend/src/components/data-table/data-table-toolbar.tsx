@@ -129,9 +129,9 @@ export function DataTableToolbar({
   }, [debounced, onSearchChange, searchValue]);
 
   return (
-    <div className="flex flex-wrap items-center gap-2.5">
+    <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-border bg-surface p-2.5 shadow-[var(--shadow-xs)]">
       <div className="relative min-w-[220px] flex-1 max-w-sm">
-        <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-fg-subtle" aria-hidden="true" />
+        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-fg-subtle" aria-hidden="true" />
         <Input
           type="search"
           value={local}
@@ -139,7 +139,7 @@ export function DataTableToolbar({
           placeholder={searchPlaceholder}
           aria-label={searchPlaceholder}
           enterKeyHint="search"
-          className="pl-8 pr-8"
+          className="pl-9 pr-8"
         />
         {local ? (
           <button
@@ -149,15 +149,15 @@ export function DataTableToolbar({
               onSearchChange('');
             }}
             aria-label="Hapus pencarian"
-            className="absolute right-2 top-2 rounded p-0.5 text-fg-subtle hover:text-fg cursor-pointer"
+            className="absolute right-2.5 top-2.5 rounded p-0.5 text-fg-subtle transition-colors hover:text-fg cursor-pointer"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         ) : null}
       </div>
       {children}
       {hasActiveFilter && onReset ? (
-        <Button variant="ghost" size="sm" onClick={onReset}>
+        <Button variant="ghost" size="sm" onClick={onReset} className="ml-auto text-fg-subtle hover:text-fg">
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           Reset
         </Button>

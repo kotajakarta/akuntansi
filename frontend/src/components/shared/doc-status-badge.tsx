@@ -25,10 +25,18 @@ const PAY_STATUS_MAP: Record<string, { label: string; variant: BadgeVariant }> =
 
 export function DocStatusBadge({ status }: { status: string }): ReactNode {
   const cfg = DOC_STATUS_MAP[status] ?? { label: status, variant: 'neutral' as const };
-  return <Badge variant={cfg.variant}>{cfg.label}</Badge>;
+  return (
+    <Badge variant={cfg.variant} dot>
+      {cfg.label}
+    </Badge>
+  );
 }
 
 export function PaymentStatusBadge({ status }: { status: string }): ReactNode {
   const cfg = PAY_STATUS_MAP[status] ?? { label: status, variant: 'neutral' as const };
-  return <Badge variant={cfg.variant}>{cfg.label}</Badge>;
+  return (
+    <Badge variant={cfg.variant} dot>
+      {cfg.label}
+    </Badge>
+  );
 }
