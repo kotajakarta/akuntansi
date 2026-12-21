@@ -6,11 +6,13 @@ import { SalesInvoicesController } from './sales-invoices/sales-invoices.control
 import { SalesInvoicesService } from './sales-invoices/sales-invoices.service';
 import { SalesOrdersController } from './sales-orders/sales-orders.controller';
 import { SalesOrdersService } from './sales-orders/sales-orders.service';
+import { SalesReturnsController } from './sales-returns/sales-returns.controller';
+import { SalesReturnsService } from './sales-returns/sales-returns.service';
 
 @Module({
   imports: [MasterDataModule],
-  controllers: [SalesOrdersController, DeliveryOrdersController, SalesInvoicesController],
-  providers: [SalesOrdersService, DeliveryOrdersService, SalesInvoicesService],
-  exports: [SalesOrdersService, DeliveryOrdersService, SalesInvoicesService],
+  controllers: [SalesOrdersController, DeliveryOrdersController, SalesInvoicesController, SalesReturnsController],
+  providers: [SalesOrdersService, DeliveryOrdersService, SalesInvoicesService, SalesReturnsService],
+  exports: [SalesOrdersService, DeliveryOrdersService, SalesInvoicesService, SalesReturnsService],
 })
 export class SalesModule {}
