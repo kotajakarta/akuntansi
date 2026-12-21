@@ -16,3 +16,6 @@ Thumbs.db
 
 # Upload runtime (logo dll.)
 backend/storage/
+
+# Prisma client hasil generate
+backend/src/generated/
