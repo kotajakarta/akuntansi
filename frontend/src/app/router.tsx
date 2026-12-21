@@ -17,6 +17,9 @@ const CustomersPage = lazy(() => import('@/features/master-data/partners/custome
 const PriceListsPage = lazy(() => import('@/features/master-data/pricing/pages/price-lists-page'));
 const CompanySettingsPage = lazy(() => import('@/features/settings/company/pages/company-settings-page'));
 const UsersPage = lazy(() => import('@/features/settings/users/pages/users-page'));
+const InventoryBalancesPage = lazy(() => import('@/features/inventory/pages/inventory-balances-page'));
+const StockAdjustmentsPage = lazy(() => import('@/features/inventory/pages/stock-adjustments-page'));
+const StockTransfersPage = lazy(() => import('@/features/inventory/pages/stock-transfers-page'));
 
 function PageFallback(): ReactNode {
   return (
@@ -140,9 +143,36 @@ const router = createBrowserRouter([
               </PermissionRoute>
             ),
           },
-          { path: '/inventory/balances', element: <ComingSoonPage title="Saldo & Kartu Stok" /> },
-          { path: '/inventory/adjustments', element: <ComingSoonPage title="Stock Opname" /> },
-          { path: '/inventory/transfers', element: <ComingSoonPage title="Transfer Gudang" /> },
+          {
+            path: '/inventory/balances',
+            element: (
+              <PermissionRoute permission="inventory.read">
+                <Lazy>
+                  <InventoryBalancesPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: '/inventory/adjustments',
+            element: (
+              <PermissionRoute permission="inventory.read">
+                <Lazy>
+                  <StockAdjustmentsPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: '/inventory/transfers',
+            element: (
+              <PermissionRoute permission="inventory.read">
+                <Lazy>
+                  <StockTransfersPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
           { path: '/purchasing/orders', element: <ComingSoonPage title="Purchase Order" /> },
           { path: '/purchasing/receipts', element: <ComingSoonPage title="Penerimaan Barang (GRN)" /> },
           { path: '/purchasing/bills', element: <ComingSoonPage title="Tagihan Supplier" /> },
