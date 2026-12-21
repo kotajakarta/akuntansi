@@ -1,0 +1,33 @@
+{
+  "name": "@mini-erp/backend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "prisma": "dotenv -e ../.env -- prisma",
+    "db:generate": "dotenv -e ../.env -- prisma generate",
+    "db:deploy": "dotenv -e ../.env -- prisma migrate deploy",
+    "db:seed": "dotenv -e ../.env -- tsx prisma/seed.ts",
+    "test": "jest -c jest.config.ts --selectProjects=unit",
+    "test:db": "ALLOW_E2E_ON_DB=true jest -c jest.config.ts --runInBand --selectProjects=db",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "argon2": "^0.45.3",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "dotenv": "^17.4.2",
+    "dotenv-cli": "^11.1.0",
+    "jest": "^30.5.2",
+    "prisma": "7.10.1",
+    "ts-jest": "^29.4.15",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0"
+  }
+}

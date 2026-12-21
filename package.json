@@ -1,0 +1,10 @@
+{
+  "name": "mini-erp",
+  "private": true,
+  "workspaces": [
+    "backend"
+  ],
+  "overrides": {
+    "effect": "3.22.6"
+  }
+}
