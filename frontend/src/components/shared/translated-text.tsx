@@ -6,18 +6,13 @@ import type { Locale } from '@/stores/locale.store';
 import { cn } from '@/lib/utils';
 
 /**
- * Menampilkan teks data dari database secara otomatis diterjemahkan ketika bahasa aktif bukan 'id'.
- * Saat locale === 'id', langsung me-render teks asli dengan 0 request API.
+ * Hook untuk menerjemahkan teks data dari database secara otomatis ketika bahasa aktif bukan 'id'.
+ * Saat locale === 'id', langsung mengembalikan teks asli dengan 0 request API.
  */
-export function TranslatedText({
-  text,
-  sourceLang = 'id',
-  className,
-}: {
-  text: string | null | undefined;
-  sourceLang?: Locale | 'auto';
-  className?: string;
-}): ReactNode {
+export function useTranslatedValue(
+  text: string | null | undefined,
+  sourceLang: Locale | 'auto' = 'id',
+): string {
   const { locale } = useT();
   const [translated, setTranslated] = useState<string | null>(null);
 
@@ -35,9 +30,53 @@ export function TranslatedText({
     };
   }, [text, locale, sourceLang]);
 
+  if (!text) return '';
+  return locale === 'id' ? text : (translated ?? text);
+}
+
+/**
+ * Menampilkan teks data dari database secara otomatis diterjemahkan ketika bahasa aktif bukan 'id'.
+ * Saat locale === 'id', langsung me-render teks asli dengan 0 request API.
+ */
+export function TranslatedText({
+  text,
+  sourceLang = 'id',
+  className,
+}: {
+  text: string | null | undefined;
+  sourceLang?: Locale | 'auto';
+  className?: string;
+}): ReactNode {
+  const display = useTranslatedValue(text, sourceLang);
   if (!text) return null;
-  const display = locale === 'id' ? text : (translated ?? text);
   return <span className={className}>{display}</span>;
+}
+
+/**
+ * Merender elemen <option> murni (valid HTML di dalam <select>) dengan auto-translate teks data dari DB.
+ * Seluruh <TranslatedOption> dalam satu dropdown otomatis di-batch ke 1 request /i18n/translate saat locale !== 'id'.
+ */
+export function TranslatedOption({
+  value,
+  text,
+  prefix = '',
+  suffix = '',
+  sourceLang = 'id',
+}: {
+  value: string;
+  text: string;
+  prefix?: string;
+  suffix?: string;
+  sourceLang?: Locale | 'auto';
+}): ReactNode {
+  const translated = useTranslatedValue(text, sourceLang);
+  return (
+    <option value={value}>
+      {prefix}
+      {translated}
+      {suffix}
+    </option>
+  );
 }
 
 /**

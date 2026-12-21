@@ -8,7 +8,7 @@ import { DataTableToolbar, useListParams } from '@/components/data-table/data-ta
 import { PageHeader } from '@/components/layout/page-header';
 import { DocStatusBadge } from '@/components/shared/doc-status-badge';
 import { FormField, PermissionGate } from '@/components/shared/shared';
-import { TranslatedText, TranslateInputButton } from '@/components/shared/translated-text';
+import { TranslateInputButton, TranslatedOption, TranslatedText } from '@/components/shared/translated-text';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input, Select } from '@/components/ui/input';
@@ -362,9 +362,7 @@ export default function SalesReturnsPage(): ReactNode {
                         >
                           <option value="">{bi('Default Gudang Rusak', 'Default Damaged Warehouse')}</option>
                           {damagedWarehouses.map((w) => (
-                            <option key={w.id} value={w.id}>
-                              {w.code} — {w.name}
-                            </option>
+                            <TranslatedOption key={w.id} value={w.id} prefix={`${w.code} — `} text={w.name} />
                           ))}
                         </Select>
                       ) : (

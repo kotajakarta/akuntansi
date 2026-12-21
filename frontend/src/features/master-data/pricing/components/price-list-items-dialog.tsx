@@ -5,6 +5,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { vmsg } from '@/lib/i18n/validation';
 import { FormField, PermissionGate } from '@/components/shared/shared';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
@@ -12,7 +13,7 @@ import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ApiError, apiDelete, apiList, apiPost } from '@/lib/api-client';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { useT } from '@/lib/i18n/translations';
-import { TranslatedText } from '@/components/shared/translated-text';
+import { TranslatedOption, TranslatedText } from '@/components/shared/translated-text';
 import type { ProductItem } from '@/features/master-data/products/components/product-uoms-dialog';
 
 type PriceListRow = {
@@ -26,10 +27,10 @@ type PriceListRow = {
 };
 
 const upsertItemSchema = z.object({
-  productId: z.string().min(1, 'Produk wajib dipilih'),
-  uomId: z.string().min(1, 'Satuan wajib dipilih'),
-  minQty: z.string().regex(/^\d{1,14}(\.\d{1,4})?$/, 'Qty harus > 0'),
-  price: z.string().regex(/^\d{1,15}(\.\d{1,4})?$/, 'Harga harus ≥ 0'),
+  productId: z.string().min(1, vmsg('Produk wajib dipilih', 'Product is required')),
+  uomId: z.string().min(1, vmsg('Satuan wajib dipilih', 'Unit is required')),
+  minQty: z.string().regex(/^\d{1,14}(\.\d{1,4})?$/, vmsg('Qty harus > 0', 'Qty must be > 0')),
+  price: z.string().regex(/^\d{1,15}(\.\d{1,4})?$/, vmsg('Harga harus ≥ 0', 'Price must be ≥ 0')),
 });
 
 type UpsertItemForm = z.infer<typeof upsertItemSchema>;
@@ -158,9 +159,7 @@ export function PriceListItemsDialog({
                 >
                   <option value="">{bi('Pilih produk...', 'Select product...')}</option>
                   {(productsQuery.data?.items ?? []).map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.sku} — {p.name}
-                    </option>
+                    <TranslatedOption key={p.id} value={p.id} prefix={`${p.sku} — `} text={p.name} />
                   ))}
                 </Select>
               </FormField>

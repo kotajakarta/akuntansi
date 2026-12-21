@@ -6,11 +6,12 @@ import { Layers, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { vmsg } from '@/lib/i18n/validation';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableToolbar, useListParams } from '@/components/data-table/data-table-toolbar';
 import { PageHeader } from '@/components/layout/page-header';
 import { ActiveBadge, FormField, PermissionGate } from '@/components/shared/shared';
-import { TranslatedText, TranslateInputButton } from '@/components/shared/translated-text';
+import { TranslateInputButton, TranslatedOption, TranslatedText } from '@/components/shared/translated-text';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
@@ -24,14 +25,14 @@ import type { UomItem } from '@/features/master-data/uoms/pages/uoms-page';
 import { ProductUomsDialog, type ProductItem } from '../components/product-uoms-dialog';
 
 const productSchema = z.object({
-  sku: z.string().trim().min(1, 'SKU wajib diisi').max(50),
+  sku: z.string().trim().min(1, vmsg('SKU wajib diisi', 'SKU is required')).max(50),
   barcode: z.string().max(50).optional(),
-  name: z.string().trim().min(1, 'Nama produk wajib diisi').max(200),
+  name: z.string().trim().min(1, vmsg('Nama produk wajib diisi', 'Product name is required')).max(200),
   description: z.string().max(1000).optional(),
   categoryId: z.string().optional(),
-  baseUomId: z.string().min(1, 'Satuan dasar wajib dipilih'),
-  sellPrice: z.string().regex(/^\d{1,15}(\.\d{1,4})?$/, 'Harga jual harus angka ≥ 0 (maks 4 desimal)'),
-  minStock: z.string().regex(/^\d{1,14}(\.\d{1,4})?$/, 'Min stok harus angka ≥ 0 (maks 4 desimal)'),
+  baseUomId: z.string().min(1, vmsg('Satuan dasar wajib dipilih', 'Base unit is required')),
+  sellPrice: z.string().regex(/^\d{1,15}(\.\d{1,4})?$/, vmsg('Harga jual harus angka ≥ 0 (maks 4 desimal)', 'Selling price must be a number ≥ 0 (max 4 decimals)')),
+  minStock: z.string().regex(/^\d{1,14}(\.\d{1,4})?$/, vmsg('Min stok harus angka ≥ 0 (maks 4 desimal)', 'Min stock must be a number ≥ 0 (max 4 decimals)')),
   taxable: z.boolean(),
   isActive: z.boolean(),
 });
@@ -245,7 +246,7 @@ export default function ProductsPage(): ReactNode {
               variant="ghost"
               size="icon"
               onClick={() => setUomsTarget(row.original)}
-              aria-label={`Atur satuan ${row.original.name}`}
+              aria-label={`${bi('Atur satuan', 'Manage units for')} ${row.original.name}`}
               title={bi('Multi-Satuan', 'Multi-UOM')}
               className="h-8 w-8"
             >
@@ -264,7 +265,7 @@ export default function ProductsPage(): ReactNode {
               variant="ghost"
               size="icon"
               onClick={() => setDeleting(row.original)}
-              aria-label={`Hapus ${row.original.name}`}
+              aria-label={`${bi('Hapus', 'Delete')} ${row.original.name}`}
               className="h-8 w-8 text-destructive hover:text-destructive"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -297,15 +298,13 @@ export default function ProductsPage(): ReactNode {
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
-        <Select aria-label="Filter kategori" value={categoryFilter} onChange={(e) => lp.setParam('categoryId', e.target.value)} className="w-44">
+        <Select aria-label={bi('Filter kategori', 'Category filter')} value={categoryFilter} onChange={(e) => lp.setParam('categoryId', e.target.value)} className="w-44">
           <option value="">{t('common.all')}</option>
           {(categoriesQuery.data?.items ?? []).map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
+            <TranslatedOption key={c.id} value={c.id} text={c.name} />
           ))}
         </Select>
-        <Select aria-label="Filter status" value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
+        <Select aria-label={bi('Filter status', 'Status filter')} value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
           <option value="">{t('common.allStatus')}</option>
           <option value="true">{t('common.active')}</option>
           <option value="false">{t('common.inactive')}</option>
@@ -354,7 +353,7 @@ export default function ProductsPage(): ReactNode {
           </div>
           <FormField id="prod-name" label={t('common.name')} required error={form.formState.errors.name?.message}>
             <div className="flex items-center gap-2">
-              <Input id="prod-name" placeholder="Kertas HVS A4 80gsm" {...form.register('name')} />
+              <Input id="prod-name" placeholder={bi('Kertas HVS A4 80gsm', 'HVS Paper A4 80gsm')} {...form.register('name')} />
               <TranslateInputButton
                 value={form.watch('name')}
                 onTranslated={(val) => form.setValue('name', val, { shouldDirty: true })}
@@ -366,9 +365,7 @@ export default function ProductsPage(): ReactNode {
               <Select id="prod-cat" {...form.register('categoryId')}>
                 <option value="">{bi('— Tanpa Kategori —', '— No Category —')}</option>
                 {(categoriesQuery.data?.items ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code} — {c.name}
-                  </option>
+                  <TranslatedOption key={c.id} value={c.id} prefix={`${c.code} — `} text={c.name} />
                 ))}
               </Select>
             </FormField>
@@ -382,9 +379,7 @@ export default function ProductsPage(): ReactNode {
               <Select id="prod-uom" disabled={Boolean(editing)} {...form.register('baseUomId')}>
                 <option value="">{bi('Pilih satuan...', 'Select unit...')}</option>
                 {(uomsQuery.data?.items ?? []).map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.code} — {u.name}
-                  </option>
+                  <TranslatedOption key={u.id} value={u.id} prefix={`${u.code} — `} text={u.name} />
                 ))}
               </Select>
             </FormField>

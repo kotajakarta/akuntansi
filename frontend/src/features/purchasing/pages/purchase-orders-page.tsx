@@ -7,6 +7,7 @@ import { useFieldArray, useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { vmsg } from '@/lib/i18n/validation';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableToolbar, useListParams } from '@/components/data-table/data-table-toolbar';
 import { PageHeader } from '@/components/layout/page-header';
@@ -20,6 +21,7 @@ import { ApiError, apiDelete, apiList, apiPost } from '@/lib/api-client';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
 import { useT } from '@/lib/i18n/translations';
 import { sumLinesPreview } from '@/lib/line-calc';
+import { TranslatedOption } from '@/components/shared/translated-text';
 
 export interface PurchaseOrderLineView {
   id: string;
@@ -80,22 +82,22 @@ interface TaxRateOption {
 }
 
 const poLineSchema = z.object({
-  productId: z.string().min(1, 'Produk wajib dipilih'),
-  uomId: z.string().min(1, 'Satuan wajib dipilih'),
-  qty: z.string().regex(/^\d{1,14}(\.\d{1,4})?$/, 'Qty harus > 0'),
-  unitPrice: z.string().regex(/^\d{1,15}(\.\d{1,4})?$/, 'Harga harus ≥ 0'),
-  discountPercent: z.string().regex(/^(?:100(?:\.0{1,2})?|\d{1,2}(?:\.\d{1,2})?)?$/, 'Diskon 0–100%').optional(),
+  productId: z.string().min(1, vmsg('Produk wajib dipilih', 'Product is required')),
+  uomId: z.string().min(1, vmsg('Satuan wajib dipilih', 'Unit is required')),
+  qty: z.string().regex(/^\d{1,14}(\.\d{1,4})?$/, vmsg('Qty harus > 0', 'Qty must be > 0')),
+  unitPrice: z.string().regex(/^\d{1,15}(\.\d{1,4})?$/, vmsg('Harga harus ≥ 0', 'Price must be ≥ 0')),
+  discountPercent: z.string().regex(/^(?:100(?:\.0{1,2})?|\d{1,2}(?:\.\d{1,2})?)?$/, vmsg('Diskon 0–100%', 'Discount 0–100%')).optional(),
   taxRateId: z.string().optional(),
 });
 
 const poSchema = z.object({
-  supplierId: z.string().min(1, 'Supplier wajib dipilih'),
-  warehouseId: z.string().min(1, 'Gudang wajib dipilih'),
-  date: z.string().min(10, 'Tanggal wajib diisi'),
+  supplierId: z.string().min(1, vmsg('Supplier wajib dipilih', 'Supplier is required')),
+  warehouseId: z.string().min(1, vmsg('Gudang wajib dipilih', 'Warehouse is required')),
+  date: z.string().min(10, vmsg('Tanggal wajib diisi', 'Date is required')),
   expectedDate: z.string().optional(),
   paymentTermDays: z.coerce.number().int().min(0).max(365),
   notes: z.string().max(1000).optional(),
-  lines: z.array(poLineSchema).min(1, 'Minimal 1 baris produk'),
+  lines: z.array(poLineSchema).min(1, vmsg('Minimal 1 baris produk', 'At least 1 product line')),
 });
 
 type PoForm = z.infer<typeof poSchema>;
@@ -437,9 +439,7 @@ export default function PurchaseOrdersPage(): ReactNode {
               <Select id="po-warehouse" {...form.register('warehouseId')}>
                 <option value="">{bi('— Pilih Gudang —', '— Select Warehouse —')}</option>
                 {(warehousesQuery.data?.items ?? []).map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.code} — {w.name}
-                  </option>
+                  <TranslatedOption key={w.id} value={w.id} prefix={`${w.code} — `} text={w.name} />
                 ))}
               </Select>
             </FormField>
@@ -480,9 +480,7 @@ export default function PurchaseOrdersPage(): ReactNode {
                   >
                     <option value="">{bi('— Pilih Produk —', '— Select Product —')}</option>
                     {(productsQuery.data?.items ?? []).map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.sku} — {p.name}
-                      </option>
+                      <TranslatedOption key={p.id} value={p.id} prefix={`${p.sku} — `} text={p.name} />
                     ))}
                   </Select>
                 </div>

@@ -6,6 +6,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { vmsg } from '@/lib/i18n/validation';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableToolbar, useListParams } from '@/components/data-table/data-table-toolbar';
 import { PageHeader } from '@/components/layout/page-header';
@@ -28,8 +29,8 @@ export type WarehouseItem = {
 };
 
 const warehouseSchema = z.object({
-  code: z.string().trim().min(1, 'Kode wajib diisi').max(30),
-  name: z.string().trim().min(1, 'Nama wajib diisi').max(100),
+  code: z.string().trim().min(1, vmsg('Kode wajib diisi', 'Code is required')).max(30),
+  name: z.string().trim().min(1, vmsg('Nama wajib diisi', 'Name is required')).max(100),
   type: z.enum(['NORMAL', 'DAMAGED']),
   address: z.string().max(500).optional(),
   isActive: z.boolean(),
@@ -146,7 +147,7 @@ export default function WarehousesPage(): ReactNode {
               variant="ghost"
               size="icon"
               onClick={() => setDeleting(row.original)}
-              aria-label={`Hapus ${row.original.name}`}
+              aria-label={`${bi('Hapus', 'Delete')} ${row.original.name}`}
               className="h-8 w-8 text-destructive hover:text-destructive"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -185,12 +186,12 @@ export default function WarehousesPage(): ReactNode {
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
-        <Select aria-label="Filter tipe" value={typeFilter} onChange={(e) => lp.setParam('type', e.target.value)} className="w-40">
+        <Select aria-label={bi('Filter tipe', 'Type filter')} value={typeFilter} onChange={(e) => lp.setParam('type', e.target.value)} className="w-40">
           <option value="">{bi('Semua Tipe', 'All Types')}</option>
           <option value="NORMAL">Normal</option>
           <option value="DAMAGED">{bi('Barang Rusak', 'Damaged Goods')}</option>
         </Select>
-        <Select aria-label="Filter status" value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
+        <Select aria-label={bi('Filter status', 'Status filter')} value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
           <option value="">{t('common.allStatus')}</option>
           <option value="true">{t('common.active')}</option>
           <option value="false">{t('common.inactive')}</option>
@@ -241,7 +242,7 @@ export default function WarehousesPage(): ReactNode {
             </FormField>
           </div>
           <FormField id="wh-name" label={bi('Nama Gudang', 'Warehouse Name')} required error={form.formState.errors.name?.message}>
-            <Input id="wh-name" placeholder="Gudang Utama Jakarta" {...form.register('name')} />
+            <Input id="wh-name" placeholder={bi('Gudang Utama Jakarta', 'Jakarta Main Warehouse')} {...form.register('name')} />
           </FormField>
           <FormField id="wh-address" label={bi('Alamat', 'Address')}>
             <Textarea id="wh-address" placeholder={bi('Alamat lengkap gudang...', 'Full warehouse address...')} {...form.register('address')} />

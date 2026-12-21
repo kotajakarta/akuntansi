@@ -5,6 +5,7 @@ import { Save } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { vmsg } from '@/lib/i18n/validation';
 import { PageHeader } from '@/components/layout/page-header';
 import { ErrorState, FormField } from '@/components/shared/shared';
 import { TranslateInputButton } from '@/components/shared/translated-text';
@@ -43,7 +44,7 @@ type CompanySettingData = {
 };
 
 const companySchema = z.object({
-  name: z.string().trim().min(1, 'Nama perusahaan wajib diisi').max(200),
+  name: z.string().trim().min(1, vmsg('Nama perusahaan wajib diisi', 'Company name is required')).max(200),
   legalName: z.string().max(200).optional(),
   address: z.string().max(500).optional(),
   city: z.string().max(100).optional(),
@@ -63,7 +64,7 @@ const companySchema = z.object({
   invoiceFooter: z.string().max(1000).optional(),
   timezone: z.enum(['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura']),
   defaultTaxRateId: z.string().optional(),
-  poApprovalThreshold: z.string().regex(/^\d{1,16}(\.\d{1,2})?$/, 'Angka ≥ 0 (maks 2 desimal)'),
+  poApprovalThreshold: z.string().regex(/^\d{1,16}(\.\d{1,2})?$/, vmsg('Angka ≥ 0 (maks 2 desimal)', 'Number ≥ 0 (max 2 decimals)')),
 });
 
 type CompanyForm = z.infer<typeof companySchema>;
@@ -251,9 +252,9 @@ export default function CompanySettingsPage(): ReactNode {
           <div className="grid gap-4 sm:grid-cols-3">
             <FormField id="cs-tz" label={bi('Zona Waktu', 'Timezone')}>
               <Select id="cs-tz" disabled={!canEdit} {...form.register('timezone')}>
-                <option value="Asia/Jakarta">WIB (Asia/Jakarta)</option>
-                <option value="Asia/Makassar">WITA (Asia/Makassar)</option>
-                <option value="Asia/Jayapura">WIT (Asia/Jayapura)</option>
+                <option value="Asia/Jakarta">{bi('WIB (Asia/Jakarta)', 'Western Indonesia Time (Asia/Jakarta)')}</option>
+                <option value="Asia/Makassar">{bi('WITA (Asia/Makassar)', 'Central Indonesia Time (Asia/Makassar)')}</option>
+                <option value="Asia/Jayapura">{bi('WIT (Asia/Jayapura)', 'Eastern Indonesia Time (Asia/Jayapura)')}</option>
               </Select>
             </FormField>
             <FormField id="cs-tax" label={bi('Tarif PPN Default', 'Default VAT Rate')}>

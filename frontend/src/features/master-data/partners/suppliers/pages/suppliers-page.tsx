@@ -17,7 +17,7 @@ import { ModalDialog } from '@/components/ui/modal-dialog';
 import { Badge } from '@/components/ui/primitives';
 import { ApiError, apiDelete, apiList, apiPatch, apiPost } from '@/lib/api-client';
 import { useT } from '@/lib/i18n/translations';
-import { buildPartnerPayload, partnerBaseSchema, TAX_ID_TYPES, type TaxIdType } from '../../tax-identity.schema';
+import { buildPartnerPayload, partnerBaseSchema, TAX_ID_TYPE_LABELS, TAX_ID_TYPES, type TaxIdType } from '../../tax-identity.schema';
 
 export type SupplierItem = {
   id: string;
@@ -128,7 +128,7 @@ export default function SuppliersPage(): ReactNode {
     },
     {
       id: 'tax',
-      header: 'Pajak / NPWP',
+      header: bi('Pajak / NPWP', 'Tax / NPWP'),
       cell: ({ row }) => (
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-1.5">
@@ -136,7 +136,7 @@ export default function SuppliersPage(): ReactNode {
           </div>
           {row.original.taxIdNumber ? (
             <span className="font-mono text-[11px] text-fg-muted">
-              {row.original.taxIdType}: {row.original.taxIdNumber}
+              {row.original.taxIdType ? `${bi(...TAX_ID_TYPE_LABELS[row.original.taxIdType])}: ` : ''}{row.original.taxIdNumber}
             </span>
           ) : null}
         </div>
@@ -182,7 +182,7 @@ export default function SuppliersPage(): ReactNode {
               variant="ghost"
               size="icon"
               onClick={() => setDeleting(row.original)}
-              aria-label={`Hapus ${row.original.name}`}
+              aria-label={`${bi('Hapus', 'Delete')} ${row.original.name}`}
               className="h-8 w-8 text-destructive hover:text-destructive"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -235,7 +235,7 @@ export default function SuppliersPage(): ReactNode {
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
-        <Select aria-label="Filter status" value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
+        <Select aria-label={bi('Filter status', 'Status filter')} value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
           <option value="">{t('common.allStatus')}</option>
           <option value="true">{t('common.active')}</option>
           <option value="false">{t('common.inactive')}</option>
@@ -305,8 +305,8 @@ export default function SuppliersPage(): ReactNode {
             <FormField id="sup-taxtype" label={bi('Jenis Identitas Pajak', 'Tax ID Type')} error={form.formState.errors.taxIdType?.message}>
               <Select id="sup-taxtype" {...form.register('taxIdType')}>
                 <option value="">{bi('— Tidak ada —', '— None —')}</option>
-                {TAX_ID_TYPES.map((t) => (
-                  <option key={t} value={t}>{t}</option>
+                {TAX_ID_TYPES.map((type) => (
+                  <option key={type} value={type}>{bi(...TAX_ID_TYPE_LABELS[type])}</option>
                 ))}
               </Select>
             </FormField>

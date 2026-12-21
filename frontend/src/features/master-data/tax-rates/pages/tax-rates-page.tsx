@@ -6,6 +6,7 @@ import { Pencil, Plus } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { vmsg } from '@/lib/i18n/validation';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableToolbar, useListParams } from '@/components/data-table/data-table-toolbar';
 import { PageHeader } from '@/components/layout/page-header';
@@ -30,17 +31,17 @@ export type TaxRateItem = {
 };
 
 const createTaxSchema = z.object({
-  code: z.string().trim().min(2, 'Minimal 2 karakter').max(30),
-  name: z.string().trim().min(1, 'Nama wajib diisi').max(100),
-  ratePercent: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, 'Format 0-99.99'),
+  code: z.string().trim().min(2, vmsg('Minimal 2 karakter', 'At least 2 characters')).max(30),
+  name: z.string().trim().min(1, vmsg('Nama wajib diisi', 'Name is required')).max(100),
+  ratePercent: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/, vmsg('Format 0-99.99', 'Format 0-99.99')),
   dppNumerator: z.coerce.number().int().min(1).max(1000),
   dppDenominator: z.coerce.number().int().min(1).max(1000),
-  validFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format YYYY-MM-DD'),
+  validFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, vmsg('Format YYYY-MM-DD', 'Format YYYY-MM-DD')),
   validTo: z.string().optional(),
 });
 
 const editTaxSchema = z.object({
-  name: z.string().trim().min(1, 'Nama wajib diisi').max(100),
+  name: z.string().trim().min(1, vmsg('Nama wajib diisi', 'Name is required')).max(100),
   validTo: z.string().optional(),
   isActive: z.boolean(),
 });
@@ -180,7 +181,7 @@ export default function TaxRatesPage(): ReactNode {
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
-        <Select aria-label="Filter status" value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
+        <Select aria-label={bi('Filter status', 'Status filter')} value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
           <option value="">{t('common.allStatus')}</option>
           <option value="true">{t('common.active')}</option>
           <option value="false">{t('common.inactive')}</option>

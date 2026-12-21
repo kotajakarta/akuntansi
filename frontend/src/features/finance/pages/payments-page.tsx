@@ -19,6 +19,7 @@ import { useT } from '@/lib/i18n/translations';
 import type { SupplierBillItem } from '@/features/purchasing/pages/supplier-bills-page';
 import type { SalesInvoiceItem } from '@/features/sales/pages/sales-invoices-page';
 import type { CashBankAccountItem } from './cash-bank-page';
+import { TranslatedOption } from '@/components/shared/translated-text';
 
 interface PaymentItem {
   id: string;
@@ -357,9 +358,7 @@ export default function PaymentsPage(): ReactNode {
               <Select id="pay-cb" value={cashBankAccountId} onChange={(e) => setCashBankAccountId(e.target.value)}>
                 <option value="">{bi('— Pilih Kas/Bank —', '— Select Cash/Bank —')}</option>
                 {(cashBanksQuery.data?.items ?? []).map((cb) => (
-                  <option key={cb.id} value={cb.id}>
-                    {cb.code} — {cb.name}
-                  </option>
+                  <TranslatedOption key={cb.id} value={cb.id} prefix={`${cb.code} — `} text={cb.name} />
                 ))}
               </Select>
             </FormField>

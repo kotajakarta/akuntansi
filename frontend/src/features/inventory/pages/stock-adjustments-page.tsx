@@ -6,12 +6,13 @@ import { Check, Eye, Plus, Send, Trash2, X, XCircle } from 'lucide-react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { vmsg } from '@/lib/i18n/validation';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableToolbar, useListParams } from '@/components/data-table/data-table-toolbar';
 import { PageHeader } from '@/components/layout/page-header';
 import { DocStatusBadge } from '@/components/shared/doc-status-badge';
 import { FormField, PermissionGate } from '@/components/shared/shared';
-import { TranslatedText, TranslateInputButton } from '@/components/shared/translated-text';
+import { TranslateInputButton, TranslatedOption, TranslatedText } from '@/components/shared/translated-text';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input, Select, Textarea } from '@/components/ui/input';
@@ -54,20 +55,20 @@ interface ProductOption {
 }
 
 const lineSchema = z.object({
-  productId: z.string().min(1, 'Produk wajib dipilih'),
-  countedQty: z.string().regex(/^\d{1,14}(\.\d{1,4})?$/, 'Qty fisik harus ≥ 0'),
+  productId: z.string().min(1, vmsg('Produk wajib dipilih', 'Product is required')),
+  countedQty: z.string().regex(/^\d{1,14}(\.\d{1,4})?$/, vmsg('Qty fisik harus ≥ 0', 'Physical qty must be ≥ 0')),
   unitCost: z
     .string()
-    .regex(/^(\d{1,15}(\.\d{1,4})?)?$/, 'HPP harus angka ≥ 0')
+    .regex(/^(\d{1,15}(\.\d{1,4})?)?$/, vmsg('HPP harus angka ≥ 0', 'COGS must be a number ≥ 0'))
     .optional(),
 });
 
 const adjustmentSchema = z.object({
-  warehouseId: z.string().min(1, 'Gudang wajib dipilih'),
-  date: z.string().min(10, 'Tanggal wajib diisi'),
-  reason: z.string().trim().min(1, 'Alasan wajib diisi').max(500),
+  warehouseId: z.string().min(1, vmsg('Gudang wajib dipilih', 'Warehouse is required')),
+  date: z.string().min(10, vmsg('Tanggal wajib diisi', 'Date is required')),
+  reason: z.string().trim().min(1, vmsg('Alasan wajib diisi', 'Reason is required')).max(500),
   notes: z.string().max(1000).optional(),
-  lines: z.array(lineSchema).min(1, 'Minimal 1 baris produk'),
+  lines: z.array(lineSchema).min(1, vmsg('Minimal 1 baris produk', 'At least 1 product line')),
 });
 
 type AdjustmentForm = z.infer<typeof adjustmentSchema>;
@@ -302,7 +303,7 @@ export default function StockAdjustmentsPage(): ReactNode {
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
-        <Select aria-label="Filter status" className="w-44" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
+        <Select aria-label={bi('Filter status', 'Status filter')} className="w-44" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
           <option value="">{t('common.allStatus')}</option>
           <option value="DRAFT">{t('status.DRAFT')}</option>
           <option value="SUBMITTED">{t('status.SUBMITTED')}</option>
@@ -310,12 +311,10 @@ export default function StockAdjustmentsPage(): ReactNode {
           <option value="REJECTED">{t('status.REJECTED')}</option>
           <option value="CANCELLED">{t('status.CANCELLED')}</option>
         </Select>
-        <Select aria-label="Filter gudang" className="w-48" value={warehouseFilter} onChange={(e) => lp.setParam('warehouseId', e.target.value)}>
+        <Select aria-label={bi('Filter gudang', 'Warehouse filter')} className="w-48" value={warehouseFilter} onChange={(e) => lp.setParam('warehouseId', e.target.value)}>
           <option value="">{t('common.allWarehouses')}</option>
           {(warehousesQuery.data?.items ?? []).map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.code} — {w.name}
-            </option>
+            <TranslatedOption key={w.id} value={w.id} prefix={`${w.code} — `} text={w.name} />
           ))}
         </Select>
       </DataTableToolbar>
@@ -341,9 +340,7 @@ export default function StockAdjustmentsPage(): ReactNode {
               <Select id="adj-warehouse" {...form.register('warehouseId')}>
                 <option value="">{t('common.selectWarehouse')}</option>
                 {(warehousesQuery.data?.items ?? []).map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.code} — {w.name}
-                  </option>
+                  <TranslatedOption key={w.id} value={w.id} prefix={`${w.code} — `} text={w.name} />
                 ))}
               </Select>
             </FormField>
@@ -379,9 +376,7 @@ export default function StockAdjustmentsPage(): ReactNode {
                     <Select aria-label={t('common.product')} {...form.register(`lines.${idx}.productId`)}>
                       <option value="">{t('common.selectProduct')}</option>
                       {(productsQuery.data?.items ?? []).map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.sku} — {p.name}
-                        </option>
+                        <TranslatedOption key={p.id} value={p.id} prefix={`${p.sku} — `} text={p.name} />
                       ))}
                     </Select>
                   </div>

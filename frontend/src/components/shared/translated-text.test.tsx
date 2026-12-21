@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearTranslationCache } from '@/lib/i18n/auto-translate';
 import { useLocaleStore } from '@/stores/locale.store';
-import { TranslatedText, TranslateInputButton } from './translated-text';
+import { TranslatedOption, TranslatedText, TranslateInputButton } from './translated-text';
 
 const mockApiPost = vi.fn();
 
@@ -55,5 +55,30 @@ describe('TranslatedText & TranslateInputButton', () => {
     await waitFor(() => {
       expect(onTranslated).toHaveBeenCalledWith('Monthly stock count');
     });
+  });
+
+  it('TranslatedOption merender teks asli di ID tanpa API dan auto-translate di EN', async () => {
+    const { rerender } = render(
+      <select aria-label="Filter warehouse" defaultValue="wh-1">
+        <TranslatedOption value="wh-1" prefix="WH-01 — " text="Gudang Utama" />
+      </select>,
+    );
+    expect(screen.getByRole('option', { name: 'WH-01 — Gudang Utama' })).toBeInTheDocument();
+    expect(mockApiPost).not.toHaveBeenCalled();
+
+    useLocaleStore.getState().setLocale('en');
+    mockApiPost.mockResolvedValueOnce({ data: { translations: ['Main Warehouse'] } });
+
+    rerender(
+      <select aria-label="Filter warehouse" defaultValue="wh-1">
+        <TranslatedOption value="wh-1" prefix="WH-01 — " text="Gudang Utama" />
+      </select>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: 'WH-01 — Main Warehouse' })).toBeInTheDocument();
+    });
+    expect((screen.getByRole('combobox', { name: 'Filter warehouse' }) as HTMLSelectElement).value).toBe('wh-1');
+    expect(mockApiPost).toHaveBeenCalledTimes(1);
   });
 });

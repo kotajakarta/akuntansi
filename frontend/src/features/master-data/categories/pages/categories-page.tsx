@@ -6,11 +6,12 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { vmsg } from '@/lib/i18n/validation';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableToolbar, useListParams } from '@/components/data-table/data-table-toolbar';
 import { PageHeader } from '@/components/layout/page-header';
 import { ActiveBadge, FormField, PermissionGate } from '@/components/shared/shared';
-import { TranslatedText, TranslateInputButton } from '@/components/shared/translated-text';
+import { TranslateInputButton, TranslatedOption, TranslatedText } from '@/components/shared/translated-text';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Checkbox, Input, Select } from '@/components/ui/input';
@@ -28,8 +29,8 @@ export type CategoryItem = {
 };
 
 const categorySchema = z.object({
-  code: z.string().trim().min(1, 'Kode wajib diisi').max(30),
-  name: z.string().trim().min(1, 'Nama wajib diisi').max(100),
+  code: z.string().trim().min(1, vmsg('Kode wajib diisi', 'Code is required')).max(30),
+  name: z.string().trim().min(1, vmsg('Nama wajib diisi', 'Name is required')).max(100),
   parentId: z.string().optional(),
   isActive: z.boolean(),
 });
@@ -144,7 +145,7 @@ export default function CategoriesPage(): ReactNode {
             <Button variant="ghost" size="icon" onClick={() => openEdit(row.original)} aria-label={`Edit ${row.original.name}`} className="h-8 w-8">
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => setDeleting(row.original)} aria-label={`Hapus ${row.original.name}`} className="h-8 w-8 text-destructive hover:text-destructive">
+            <Button variant="ghost" size="icon" onClick={() => setDeleting(row.original)} aria-label={`${bi('Hapus', 'Delete')} ${row.original.name}`} className="h-8 w-8 text-destructive hover:text-destructive">
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           </div>
@@ -176,7 +177,7 @@ export default function CategoriesPage(): ReactNode {
         onReset={lp.resetAll}
       >
         <Select
-          aria-label="Filter status"
+          aria-label={bi('Filter status', 'Status filter')}
           value={isActiveFilter}
           onChange={(e) => lp.setParam('isActive', e.target.value)}
           className="w-36"
@@ -232,7 +233,7 @@ export default function CategoriesPage(): ReactNode {
           </FormField>
           <FormField id="cat-name" label={t('common.name')} required error={form.formState.errors.name?.message}>
             <div className="flex items-center gap-2">
-              <Input id="cat-name" placeholder="Elektronik" {...form.register('name')} />
+              <Input id="cat-name" placeholder={bi('Elektronik', 'Electronics')} {...form.register('name')} />
               <TranslateInputButton
                 value={form.watch('name')}
                 onTranslated={(val) => form.setValue('name', val, { shouldDirty: true })}
@@ -245,9 +246,7 @@ export default function CategoriesPage(): ReactNode {
               {(allParents.data?.items ?? [])
                 .filter((p) => p.id !== editing?.id)
                 .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.code} — {p.name}
-                  </option>
+                  <TranslatedOption key={p.id} value={p.id} prefix={`${p.code} — `} text={p.name} />
                 ))}
             </Select>
           </FormField>

@@ -5,6 +5,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { vmsg } from '@/lib/i18n/validation';
 import { FormField } from '@/components/shared/shared';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Input, Select } from '@/components/ui/input';
@@ -14,6 +15,7 @@ import { ApiError, apiDelete, apiPatch, apiPost } from '@/lib/api-client';
 import { formatNumber } from '@/lib/format';
 import { useT } from '@/lib/i18n/translations';
 import type { UomItem } from '@/features/master-data/uoms/pages/uoms-page';
+import { TranslatedOption } from '@/components/shared/translated-text';
 
 export type ProductUomRow = {
   id: string;
@@ -44,8 +46,8 @@ export type ProductItem = {
 };
 
 const addUomSchema = z.object({
-  uomId: z.string().min(1, 'Satuan wajib dipilih'),
-  conversionFactor: z.string().regex(/^\d{1,14}(\.\d{1,4})?$/, 'Angka > 0 (maks 4 desimal)'),
+  uomId: z.string().min(1, vmsg('Satuan wajib dipilih', 'Unit is required')),
+  conversionFactor: z.string().regex(/^\d{1,14}(\.\d{1,4})?$/, vmsg('Angka > 0 (maks 4 desimal)', 'Number > 0 (max 4 decimals)')),
   barcode: z.string().max(50).optional(),
   isDefaultPurchase: z.boolean(),
   isDefaultSales: z.boolean(),
@@ -218,9 +220,7 @@ export function ProductUomsDialog({
                   <Select id="pu-uom" {...form.register('uomId')}>
                     <option value="">{bi('Pilih satuan...', 'Select unit...')}</option>
                     {availableUoms.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.code} — {u.name}
-                      </option>
+                      <TranslatedOption key={u.id} value={u.id} prefix={`${u.code} — `} text={u.name} />
                     ))}
                   </Select>
                 </FormField>

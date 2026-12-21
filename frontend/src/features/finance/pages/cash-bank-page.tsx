@@ -6,6 +6,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { vmsg } from '@/lib/i18n/validation';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableToolbar, useListParams } from '@/components/data-table/data-table-toolbar';
 import { PageHeader } from '@/components/layout/page-header';
@@ -16,6 +17,7 @@ import { Checkbox, Input, Select } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ApiError, apiDelete, apiGet, apiList, apiPatch, apiPost } from '@/lib/api-client';
 import { useT } from '@/lib/i18n/translations';
+import { TranslatedOption } from '@/components/shared/translated-text';
 
 export interface CashBankAccountItem {
   id: string;
@@ -35,9 +37,9 @@ interface CoaOption {
 }
 
 const cashBankSchema = z.object({
-  code: z.string().trim().min(1, 'Kode wajib diisi').max(20),
-  name: z.string().trim().min(1, 'Nama akun wajib diisi').max(100),
-  accountId: z.string().min(1, 'Akun COA wajib dipilih'),
+  code: z.string().trim().min(1, vmsg('Kode wajib diisi', 'Code is required')).max(20),
+  name: z.string().trim().min(1, vmsg('Nama akun wajib diisi', 'Account name is required')).max(100),
+  accountId: z.string().min(1, vmsg('Akun COA wajib dipilih', 'COA account is required')),
   bankName: z.string().max(100).optional(),
   accountNumber: z.string().max(50).optional(),
   isActive: z.boolean(),
@@ -225,9 +227,7 @@ export default function CashBankPage(): ReactNode {
             <Select id="cb-coa" {...form.register('accountId')}>
               <option value="">{bi('— Pilih Akun COA —', '— Select COA Account —')}</option>
               {(coaQuery.data ?? []).map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.code} — {a.name}
-                </option>
+                <TranslatedOption key={a.id} value={a.id} prefix={`${a.code} — `} text={a.name} />
               ))}
             </Select>
           </FormField>

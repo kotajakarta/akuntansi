@@ -6,6 +6,7 @@ import { ListTree, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { vmsg } from '@/lib/i18n/validation';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableToolbar, useListParams } from '@/components/data-table/data-table-toolbar';
 import { PageHeader } from '@/components/layout/page-header';
@@ -29,8 +30,8 @@ export type PriceListItem = {
 };
 
 const priceListSchema = z.object({
-  code: z.string().trim().min(1, 'Kode wajib diisi').max(30),
-  name: z.string().trim().min(1, 'Nama wajib diisi').max(100),
+  code: z.string().trim().min(1, vmsg('Kode wajib diisi', 'Code is required')).max(30),
+  name: z.string().trim().min(1, vmsg('Nama wajib diisi', 'Name is required')).max(100),
   validFrom: z.string().optional(),
   validTo: z.string().optional(),
   isActive: z.boolean(),
@@ -124,7 +125,7 @@ export default function PriceListsPage(): ReactNode {
             variant="ghost"
             size="icon"
             onClick={() => setItemsTarget(row.original)}
-            aria-label={`Kelola item ${row.original.name}`}
+            aria-label={`${bi('Kelola item', 'Manage items for')} ${row.original.name}`}
             title={bi('Item Harga', 'Price Items')}
             className="h-8 w-8"
           >
@@ -154,7 +155,7 @@ export default function PriceListsPage(): ReactNode {
               variant="ghost"
               size="icon"
               onClick={() => setDeleting(row.original)}
-              aria-label={`Hapus ${row.original.name}`}
+              aria-label={`${bi('Hapus', 'Delete')} ${row.original.name}`}
               className="h-8 w-8 text-destructive hover:text-destructive"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -193,7 +194,7 @@ export default function PriceListsPage(): ReactNode {
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
-        <Select aria-label="Filter status" value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
+        <Select aria-label={bi('Filter status', 'Status filter')} value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
           <option value="">{t('common.allStatus')}</option>
           <option value="true">{t('common.active')}</option>
           <option value="false">{t('common.inactive')}</option>
@@ -232,7 +233,7 @@ export default function PriceListsPage(): ReactNode {
             <Input id="pl-code" placeholder="GROSIR" {...form.register('code')} />
           </FormField>
           <FormField id="pl-name" label={t('common.name')} required error={form.formState.errors.name?.message}>
-            <Input id="pl-name" placeholder="Harga Grosir" {...form.register('name')} />
+            <Input id="pl-name" placeholder={bi('Harga Grosir', 'Wholesale Price')} {...form.register('name')} />
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField id="pl-from" label={bi('Berlaku Dari (opsional)', 'Valid From (optional)')}>

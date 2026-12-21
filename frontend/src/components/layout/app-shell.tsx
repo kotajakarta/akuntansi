@@ -53,7 +53,7 @@ function saveCollapsedGroups(next: Record<string, boolean>): void {
 }
 
 export function AppShell(): ReactNode {
-  const { t, locale, setLocale } = useT();
+  const { t, bi, locale, setLocale } = useT();
   const [collapsed, setCollapsed] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() => loadCollapsedGroups());
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -298,7 +298,7 @@ export function AppShell(): ReactNode {
           <div className="fixed inset-0 bg-[#0a2540]/40 backdrop-blur-[2px]" onClick={() => setMobileOpen(false)} aria-hidden="true" />
           <aside className="relative z-50 w-64 max-w-[85vw] border-r border-border bg-sidebar shadow-xl">
             <div className="absolute right-2 top-3 z-10">
-              <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} aria-label="Tutup menu">
+              <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} aria-label={bi('Tutup menu', 'Close menu')}>
                 <X className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
@@ -315,7 +315,7 @@ export function AppShell(): ReactNode {
               variant="ghost"
               size="icon"
               onClick={() => setMobileOpen(true)}
-              aria-label="Buka navigasi"
+              aria-label={bi('Buka navigasi', 'Open navigation')}
               className="lg:hidden"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />

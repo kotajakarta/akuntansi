@@ -6,6 +6,7 @@ import { KeyRound, Pencil, Plus } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { vmsg } from '@/lib/i18n/validation';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableToolbar, useListParams } from '@/components/data-table/data-table-toolbar';
 import { PageHeader } from '@/components/layout/page-header';
@@ -17,7 +18,7 @@ import { Badge } from '@/components/ui/primitives';
 import { ApiError, apiList, apiPatch, apiPost } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/format';
 import { useT } from '@/lib/i18n/translations';
-import { ROLE_LABELS, ROLES, type Role } from '@/lib/permissions';
+import { ROLES, type Role } from '@/lib/permissions';
 
 type UserRow = {
   id: string;
@@ -30,22 +31,22 @@ type UserRow = {
 };
 
 const createUserSchema = z.object({
-  username: z.string().trim().min(3, 'Minimal 3 karakter').max(50),
-  email: z.string().trim().email('Email tidak valid').max(150),
-  fullName: z.string().trim().min(1, 'Nama wajib diisi').max(150),
-  password: z.string().min(12, 'Password minimal 12 karakter').max(200),
-  roles: z.array(z.enum(ROLES)).min(1, 'Pilih minimal satu peran'),
+  username: z.string().trim().min(3, vmsg('Minimal 3 karakter', 'At least 3 characters')).max(50),
+  email: z.string().trim().email(vmsg('Email tidak valid', 'Invalid email')).max(150),
+  fullName: z.string().trim().min(1, vmsg('Nama wajib diisi', 'Name is required')).max(150),
+  password: z.string().min(12, vmsg('Password minimal 12 karakter', 'Password must be at least 12 characters')).max(200),
+  roles: z.array(z.enum(ROLES)).min(1, vmsg('Pilih minimal satu peran', 'Select at least one role')),
 });
 
 const editUserSchema = z.object({
-  email: z.string().trim().email('Email tidak valid').max(150),
-  fullName: z.string().trim().min(1, 'Nama wajib diisi').max(150),
-  roles: z.array(z.enum(ROLES)).min(1, 'Pilih minimal satu peran'),
+  email: z.string().trim().email(vmsg('Email tidak valid', 'Invalid email')).max(150),
+  fullName: z.string().trim().min(1, vmsg('Nama wajib diisi', 'Name is required')).max(150),
+  roles: z.array(z.enum(ROLES)).min(1, vmsg('Pilih minimal satu peran', 'Select at least one role')),
   isActive: z.boolean(),
 });
 
 const resetPassSchema = z.object({
-  newPassword: z.string().min(12, 'Password minimal 12 karakter').max(200),
+  newPassword: z.string().min(12, vmsg('Password minimal 12 karakter', 'Password must be at least 12 characters')).max(200),
 });
 
 type CreateUserForm = z.infer<typeof createUserSchema>;
@@ -148,7 +149,7 @@ export default function UsersPage(): ReactNode {
       cell: ({ row }) => (
         <div className="flex flex-wrap gap-1">
           {row.original.roles.map((r) => (
-            <Badge key={r} variant="primary">{ROLE_LABELS[r]}</Badge>
+            <Badge key={r} variant="primary">{t(`role.${r}`)}</Badge>
           ))}
         </div>
       ),
@@ -233,13 +234,13 @@ export default function UsersPage(): ReactNode {
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
-        <Select aria-label="Filter peran" value={roleFilter} onChange={(e) => lp.setParam('role', e.target.value)} className="w-40">
+        <Select aria-label={bi('Filter peran', 'Role filter')} value={roleFilter} onChange={(e) => lp.setParam('role', e.target.value)} className="w-40">
           <option value="">{bi('Semua Peran', 'All Roles')}</option>
           {ROLES.map((r) => (
-            <option key={r} value={r}>{ROLE_LABELS[r]}</option>
+            <option key={r} value={r}>{t(`role.${r}`)}</option>
           ))}
         </Select>
-        <Select aria-label="Filter status" value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
+        <Select aria-label={bi('Filter status', 'Status filter')} value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
           <option value="">{t('common.allStatus')}</option>
           <option value="true">{t('common.active')}</option>
           <option value="false">{t('common.inactive')}</option>
@@ -296,7 +297,7 @@ export default function UsersPage(): ReactNode {
                     checked={createRoles.includes(role)}
                     onChange={() => toggleRole(createRoles, role, (next) => createForm.setValue('roles', next, { shouldValidate: true }))}
                   />
-                  {ROLE_LABELS[role]}
+                  {t(`role.${role}`)}
                 </label>
               ))}
             </div>
@@ -330,7 +331,7 @@ export default function UsersPage(): ReactNode {
                     checked={editRoles.includes(role)}
                     onChange={() => toggleRole(editRoles, role, (next) => editForm.setValue('roles', next, { shouldValidate: true }))}
                   />
-                  {ROLE_LABELS[role]}
+                  {t(`role.${role}`)}
                 </label>
               ))}
             </div>

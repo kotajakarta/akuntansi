@@ -12,7 +12,7 @@ import { Badge, Card } from '@/components/ui/primitives';
 import { ApiError, apiDownloadCsv, apiList } from '@/lib/api-client';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
 import { useT } from '@/lib/i18n/translations';
-import { TranslatedText } from '@/components/shared/translated-text';
+import { TranslatedOption, TranslatedText } from '@/components/shared/translated-text';
 
 interface BalanceItem {
   id: string;
@@ -374,16 +374,14 @@ export default function InventoryBalancesPage(): ReactNode {
             onReset={lp.resetAll}
           >
             <Select
-              aria-label="Filter gudang"
+              aria-label={bi('Filter gudang', 'Warehouse filter')}
               className="w-52"
               value={warehouseFilter}
               onChange={(e) => lp.setParam('warehouseId', e.target.value)}
             >
               <option value="">{t('common.allWarehouses')}</option>
               {(warehousesQuery.data?.items ?? []).map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.code} — {w.name}
-                </option>
+                <TranslatedOption key={w.id} value={w.id} prefix={`${w.code} — `} text={w.name} />
               ))}
             </Select>
             <label className="inline-flex items-center gap-2 text-sm text-fg">
@@ -425,9 +423,7 @@ export default function InventoryBalancesPage(): ReactNode {
                 >
                   <option value="">{t('common.selectProduct')}</option>
                   {(productsQuery.data?.items ?? []).map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.sku} — {p.name}
-                    </option>
+                    <TranslatedOption key={p.id} value={p.id} prefix={`${p.sku} — `} text={p.name} />
                   ))}
                 </Select>
               </div>
@@ -442,9 +438,7 @@ export default function InventoryBalancesPage(): ReactNode {
                 >
                   <option value="">{t('common.allWarehouses')}</option>
                   {(warehousesQuery.data?.items ?? []).map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.code} — {w.name}
-                    </option>
+                    <TranslatedOption key={w.id} value={w.id} prefix={`${w.code} — `} text={w.name} />
                   ))}
                 </Select>
               </div>

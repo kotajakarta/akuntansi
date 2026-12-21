@@ -6,6 +6,7 @@ import { Eye, PackageCheck, Plus, Trash2, Truck, X } from 'lucide-react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { vmsg } from '@/lib/i18n/validation';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableToolbar, useListParams } from '@/components/data-table/data-table-toolbar';
 import { PageHeader } from '@/components/layout/page-header';
@@ -18,6 +19,7 @@ import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ApiError, apiDelete, apiList, apiPost } from '@/lib/api-client';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useT } from '@/lib/i18n/translations';
+import { TranslatedOption } from '@/components/shared/translated-text';
 
 interface TransferLine {
   id: string;
@@ -60,21 +62,21 @@ interface UomOption {
 }
 
 const transferLineSchema = z.object({
-  productId: z.string().min(1, 'Produk wajib dipilih'),
-  uomId: z.string().min(1, 'Satuan wajib dipilih'),
-  qty: z.string().regex(/^\d{1,14}(\.\d{1,4})?$/, 'Qty harus > 0'),
+  productId: z.string().min(1, vmsg('Produk wajib dipilih', 'Product is required')),
+  uomId: z.string().min(1, vmsg('Satuan wajib dipilih', 'Unit is required')),
+  qty: z.string().regex(/^\d{1,14}(\.\d{1,4})?$/, vmsg('Qty harus > 0', 'Qty must be > 0')),
 });
 
 const transferSchema = z
   .object({
-    fromWarehouseId: z.string().min(1, 'Gudang asal wajib dipilih'),
-    toWarehouseId: z.string().min(1, 'Gudang tujuan wajib dipilih'),
-    date: z.string().min(10, 'Tanggal wajib diisi'),
+    fromWarehouseId: z.string().min(1, vmsg('Gudang asal wajib dipilih', 'Source warehouse is required')),
+    toWarehouseId: z.string().min(1, vmsg('Gudang tujuan wajib dipilih', 'Destination warehouse is required')),
+    date: z.string().min(10, vmsg('Tanggal wajib diisi', 'Date is required')),
     notes: z.string().max(1000).optional(),
-    lines: z.array(transferLineSchema).min(1, 'Minimal 1 baris produk'),
+    lines: z.array(transferLineSchema).min(1, vmsg('Minimal 1 baris produk', 'At least 1 product line')),
   })
   .refine((v) => v.fromWarehouseId !== v.toWarehouseId, {
-    message: 'Gudang tujuan harus berbeda dengan gudang asal',
+    ...vmsg('Gudang tujuan harus berbeda dengan gudang asal', 'Destination warehouse must differ from source warehouse'),
     path: ['toWarehouseId'],
   });
 
@@ -297,19 +299,17 @@ export default function StockTransfersPage(): ReactNode {
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
-        <Select aria-label="Filter status" className="w-44" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
+        <Select aria-label={bi('Filter status', 'Status filter')} className="w-44" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
           <option value="">{t('common.allStatus')}</option>
           <option value="DRAFT">{t('status.DRAFT')}</option>
           <option value="IN_TRANSIT">{t('status.IN_TRANSIT')}</option>
           <option value="RECEIVED">{t('status.RECEIVED')}</option>
           <option value="CANCELLED">{t('status.CANCELLED')}</option>
         </Select>
-        <Select aria-label="Filter gudang" className="w-48" value={warehouseFilter} onChange={(e) => lp.setParam('warehouseId', e.target.value)}>
+        <Select aria-label={bi('Filter gudang', 'Warehouse filter')} className="w-48" value={warehouseFilter} onChange={(e) => lp.setParam('warehouseId', e.target.value)}>
           <option value="">{t('common.allWarehouses')}</option>
           {(warehousesQuery.data?.items ?? []).map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.code} — {w.name}
-            </option>
+            <TranslatedOption key={w.id} value={w.id} prefix={`${w.code} — `} text={w.name} />
           ))}
         </Select>
       </DataTableToolbar>
@@ -334,9 +334,7 @@ export default function StockTransfersPage(): ReactNode {
               <Select id="trf-from" {...form.register('fromWarehouseId')}>
                 <option value="">{bi('— Pilih Asal —', '— Select Source —')}</option>
                 {(warehousesQuery.data?.items ?? []).map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.code} — {w.name}
-                  </option>
+                  <TranslatedOption key={w.id} value={w.id} prefix={`${w.code} — `} text={w.name} />
                 ))}
               </Select>
             </FormField>
@@ -344,9 +342,7 @@ export default function StockTransfersPage(): ReactNode {
               <Select id="trf-to" {...form.register('toWarehouseId')}>
                 <option value="">{bi('— Pilih Tujuan —', '— Select Destination —')}</option>
                 {(warehousesQuery.data?.items ?? []).map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.code} — {w.name}
-                  </option>
+                  <TranslatedOption key={w.id} value={w.id} prefix={`${w.code} — `} text={w.name} />
                 ))}
               </Select>
             </FormField>
@@ -376,9 +372,7 @@ export default function StockTransfersPage(): ReactNode {
                   >
                     <option value="">{t('common.selectProduct')}</option>
                     {(productsQuery.data?.items ?? []).map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.sku} — {p.name}
-                      </option>
+                      <TranslatedOption key={p.id} value={p.id} prefix={`${p.sku} — `} text={p.name} />
                     ))}
                   </Select>
                 </div>

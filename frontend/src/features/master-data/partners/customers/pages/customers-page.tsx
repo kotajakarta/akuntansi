@@ -6,6 +6,7 @@ import { CreditCard, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { vmsg } from '@/lib/i18n/validation';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableToolbar, useListParams } from '@/components/data-table/data-table-toolbar';
 import { PageHeader } from '@/components/layout/page-header';
@@ -19,7 +20,8 @@ import { ApiError, apiDelete, apiList, apiPatch, apiPost } from '@/lib/api-clien
 import { formatCurrency } from '@/lib/format';
 import { useT } from '@/lib/i18n/translations';
 import type { PriceListItem } from '@/features/master-data/pricing/pages/price-lists-page';
-import { buildPartnerPayload, partnerBaseSchema, TAX_ID_TYPES, type PartnerBaseValues, type TaxIdType } from '../../tax-identity.schema';
+import { buildPartnerPayload, partnerBaseSchema, TAX_ID_TYPE_LABELS, TAX_ID_TYPES, type PartnerBaseValues, type TaxIdType } from '../../tax-identity.schema';
+import { TranslatedOption } from '@/components/shared/translated-text';
 
 export type CustomerItem = {
   id: string;
@@ -42,7 +44,7 @@ export type CustomerItem = {
 };
 
 const termsSchema = z.object({
-  creditLimit: z.string().regex(/^\d{1,16}(\.\d{1,2})?$/, 'Angka ≥ 0 (maks 2 desimal)'),
+  creditLimit: z.string().regex(/^\d{1,16}(\.\d{1,2})?$/, vmsg('Angka ≥ 0 (maks 2 desimal)', 'Number ≥ 0 (max 2 decimals)')),
   paymentTermDays: z.coerce.number().int().min(0).max(365),
   priceListId: z.string().optional(),
 });
@@ -190,8 +192,8 @@ export default function CustomersPage(): ReactNode {
                   priceListId: row.original.priceListId ?? '',
                 });
               }}
-              aria-label={`Atur termin ${row.original.name}`}
-              title="Termin & Batas Kredit"
+              aria-label={`${bi('Atur termin', 'Set terms for')} ${row.original.name}`}
+              title={bi('Termin & Batas Kredit', 'Terms & Credit Limit')}
               className="h-8 w-8"
             >
               <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
@@ -228,7 +230,7 @@ export default function CustomersPage(): ReactNode {
               variant="ghost"
               size="icon"
               onClick={() => setDeleting(row.original)}
-              aria-label={`Hapus ${row.original.name}`}
+              aria-label={`${bi('Hapus', 'Delete')} ${row.original.name}`}
               className="h-8 w-8 text-destructive hover:text-destructive"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -280,7 +282,7 @@ export default function CustomersPage(): ReactNode {
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
-        <Select aria-label="Filter status" value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
+        <Select aria-label={bi('Filter status', 'Status filter')} value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
           <option value="">{t('common.allStatus')}</option>
           <option value="true">{t('common.active')}</option>
           <option value="false">{t('common.inactive')}</option>
@@ -347,8 +349,8 @@ export default function CustomersPage(): ReactNode {
             <FormField id="cust-taxtype" label={bi('Jenis Identitas Pajak', 'Tax ID Type')} error={form.formState.errors.taxIdType?.message}>
               <Select id="cust-taxtype" {...form.register('taxIdType')}>
                 <option value="">{bi('— Tidak ada —', '— None —')}</option>
-                {TAX_ID_TYPES.map((t) => (
-                  <option key={t} value={t}>{t}</option>
+                {TAX_ID_TYPES.map((type) => (
+                  <option key={type} value={type}>{bi(...TAX_ID_TYPE_LABELS[type])}</option>
                 ))}
               </Select>
             </FormField>
@@ -396,9 +398,7 @@ export default function CustomersPage(): ReactNode {
             <Select id="ct-pl" {...termsForm.register('priceListId')}>
               <option value="">{bi('— Harga Dasar Produk —', '— Product Base Price —')}</option>
               {(priceListsQuery.data?.items ?? []).map((pl) => (
-                <option key={pl.id} value={pl.id}>
-                  {pl.code} — {pl.name}
-                </option>
+                <TranslatedOption key={pl.id} value={pl.id} prefix={`${pl.code} — `} text={pl.name} />
               ))}
             </Select>
           </FormField>
