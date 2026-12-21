@@ -99,7 +99,7 @@ function todayIso(): string {
 }
 
 export default function SalesOrdersPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const statusFilter = lp.get('status');
@@ -247,7 +247,7 @@ export default function SalesOrdersPage(): ReactNode {
         })),
       }),
     onSuccess: () => {
-      toast.success('Sales Order berhasil dibuat');
+      toast.success(bi('Sales Order berhasil dibuat', 'Sales Order created'));
       setCreateOpen(false);
       form.reset({
         customerId: '',
@@ -259,7 +259,7 @@ export default function SalesOrdersPage(): ReactNode {
       });
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal membuat Sales Order'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal membuat Sales Order', 'Failed to create Sales Order')),
   });
 
   const actionMutation = useMutation({
@@ -268,40 +268,41 @@ export default function SalesOrdersPage(): ReactNode {
       return apiPost(`/sales-orders/${doc.id}/confirm`);
     },
     onSuccess: (_d, vars) => {
-      toast.success(`SO ${vars.doc.number} berhasil ${vars.action === 'confirm' ? 'dikonfirmasi (stok direservasi)' : 'dihapus'}`);
+      const label = vars.action === 'confirm' ? bi('dikonfirmasi (stok direservasi)', 'confirmed (stock reserved)') : bi('dihapus', 'deleted');
+      toast.success(bi(`SO ${vars.doc.number} berhasil ${label}`, `SO ${vars.doc.number} ${label}`));
       setConfirmAction(null);
       setViewing(null);
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal memproses SO'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal memproses SO', 'Failed to process SO')),
   });
 
   const cancelMutation = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) => apiPost(`/sales-orders/${id}/cancel`, { reason: reason.trim() }),
     onSuccess: () => {
-      toast.success('Sales Order dibatalkan');
+      toast.success(bi('Sales Order dibatalkan', 'Sales Order cancelled'));
       setCancelTarget(null);
       setCancelReason('');
       setViewing(null);
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal membatalkan SO'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal membatalkan SO', 'Failed to cancel SO')),
   });
 
   const columns: ColumnDef<SalesOrderItem>[] = [
     {
       accessorKey: 'number',
-      header: 'Nomor SO',
+      header: bi('Nomor SO', 'SO Number'),
       cell: ({ row }) => <span className="font-mono text-xs font-semibold">{row.original.number}</span>,
     },
     {
       accessorKey: 'date',
-      header: 'Tanggal',
+      header: t('common.date'),
       cell: ({ row }) => formatDate(row.original.date),
     },
     {
       accessorKey: 'customer.name',
-      header: 'Customer',
+      header: t('common.customer'),
       cell: ({ row }) => (
         <div>
           <p className="font-medium text-fg">{row.original.customer.name}</p>
@@ -311,39 +312,39 @@ export default function SalesOrdersPage(): ReactNode {
     },
     {
       accessorKey: 'grandTotal',
-      header: 'Grand Total',
+      header: t('common.grandTotal'),
       meta: { align: 'right' },
       cell: ({ row }) => <span className="font-mono font-medium">{formatCurrency(row.original.grandTotal)}</span>,
     },
     {
       accessorKey: 'status',
-      header: 'Status',
+      header: t('common.status'),
       cell: ({ row }) => <DocStatusBadge status={row.original.status} />,
     },
     {
       id: 'actions',
-      header: 'Aksi',
+      header: t('common.actions'),
       meta: { align: 'right' },
       cell: ({ row }) => {
         const doc = row.original;
         return (
           <div className="flex items-center justify-end gap-1">
-            <Button size="icon" variant="ghost" title="Detail" onClick={() => setViewing(doc)}>
+            <Button size="icon" variant="ghost" title={t('common.detail')} onClick={() => setViewing(doc)}>
               <Eye className="h-4 w-4" />
             </Button>
             {doc.status === 'DRAFT' && (
               <PermissionGate permission="sales.manage">
-                <Button size="icon" variant="ghost" title="Konfirmasi SO" onClick={() => setConfirmAction({ doc, action: 'confirm' })}>
+                <Button size="icon" variant="ghost" title={bi('Konfirmasi SO', 'Confirm SO')} onClick={() => setConfirmAction({ doc, action: 'confirm' })}>
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 </Button>
-                <Button size="icon" variant="ghost" title="Hapus" onClick={() => setConfirmAction({ doc, action: 'delete' })}>
+                <Button size="icon" variant="ghost" title={t('common.delete')} onClick={() => setConfirmAction({ doc, action: 'delete' })}>
                   <Trash2 className="h-4 w-4 text-destructive" />
                 </Button>
               </PermissionGate>
             )}
             {(doc.status === 'DRAFT' || doc.status === 'CONFIRMED') && (
               <PermissionGate permission="sales.manage">
-                <Button size="icon" variant="ghost" title="Batalkan" onClick={() => setCancelTarget(doc)}>
+                <Button size="icon" variant="ghost" title={t('common.cancel')} onClick={() => setCancelTarget(doc)}>
                   <X className="h-4 w-4 text-fg-muted" />
                 </Button>
               </PermissionGate>
@@ -372,20 +373,20 @@ export default function SalesOrdersPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari nomor SO atau customer..."
+        searchPlaceholder={bi('Cari nomor SO atau customer...', 'Search SO number or customer...')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
-        <Select aria-label="Filter status" className="w-44" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
-          <option value="">Semua Status</option>
-          <option value="DRAFT">Draft</option>
-          <option value="CONFIRMED">Dikonfirmasi</option>
-          <option value="PARTIALLY_SHIPPED">Dikirim Sebagian</option>
-          <option value="SHIPPED">Terkirim Penuh</option>
-          <option value="CANCELLED">Dibatalkan</option>
+        <Select aria-label={bi('Filter status', 'Filter status')} className="w-44" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
+          <option value="">{bi('Semua Status', 'All Statuses')}</option>
+          <option value="DRAFT">{t('status.DRAFT')}</option>
+          <option value="CONFIRMED">{t('status.CONFIRMED')}</option>
+          <option value="PARTIALLY_SHIPPED">{t('status.PARTIALLY_SHIPPED')}</option>
+          <option value="SHIPPED">{t('status.SHIPPED')}</option>
+          <option value="CANCELLED">{t('status.CANCELLED')}</option>
         </Select>
-        <Select aria-label="Filter customer" className="w-48" value={customerFilter} onChange={(e) => lp.setParam('customerId', e.target.value)}>
-          <option value="">Semua Customer</option>
+        <Select aria-label={bi('Filter customer', 'Filter customer')} className="w-48" value={customerFilter} onChange={(e) => lp.setParam('customerId', e.target.value)}>
+          <option value="">{bi('Semua Customer', 'All Customers')}</option>
           {(customersQuery.data?.items ?? []).map((c) => (
             <option key={c.id} value={c.id}>
               {c.code} — {c.name}
@@ -395,7 +396,7 @@ export default function SalesOrdersPage(): ReactNode {
       </DataTableToolbar>
 
       <DataTable
-        label="Tabel Sales Order"
+        label={bi('Tabel Sales Order', 'Sales orders table')}
         columns={columns}
         data={listQuery.data?.items ?? []}
         meta={listQuery.data?.meta}
@@ -403,16 +404,16 @@ export default function SalesOrdersPage(): ReactNode {
         onPageChange={lp.setPage}
         hasActiveFilter={lp.hasActiveFilter}
         onResetFilter={lp.resetAll}
-        emptyTitle="Belum ada Sales Order"
-        emptyDescription="Buat pesanan penjualan baru untuk memulai proses pengiriman dan penagihan."
+        emptyTitle={bi('Belum ada Sales Order', 'No Sales Orders yet')}
+        emptyDescription={bi('Buat pesanan penjualan baru untuk memulai proses pengiriman dan penagihan.', 'Create a new sales order to start delivery and invoicing.')}
       />
 
-      <ModalDialog open={createOpen} onClose={() => setCreateOpen(false)} title="Buat Sales Order" size="xl">
+      <ModalDialog open={createOpen} onClose={() => setCreateOpen(false)} title={t('sales.so.add')} size="xl">
         <form onSubmit={form.handleSubmit((v) => createMutation.mutate(v))} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
-            <FormField id="so-customer" label="Customer" required error={form.formState.errors.customerId?.message}>
+            <FormField id="so-customer" label={t('common.customer')} required error={form.formState.errors.customerId?.message}>
               <Select id="so-customer" {...form.register('customerId')}>
-                <option value="">— Pilih Customer —</option>
+                <option value="">{bi('— Pilih Customer —', '— Select Customer —')}</option>
                 {(customersQuery.data?.items ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.code} — {c.name}
@@ -420,9 +421,9 @@ export default function SalesOrdersPage(): ReactNode {
                 ))}
               </Select>
             </FormField>
-            <FormField id="so-warehouse" label="Gudang Sumber" required error={form.formState.errors.warehouseId?.message}>
+            <FormField id="so-warehouse" label={bi('Gudang Sumber', 'Source Warehouse')} required error={form.formState.errors.warehouseId?.message}>
               <Select id="so-warehouse" {...form.register('warehouseId')}>
-                <option value="">— Pilih Gudang —</option>
+                <option value="">{bi('— Pilih Gudang —', '— Select Warehouse —')}</option>
                 {(warehousesQuery.data?.items ?? []).map((w) => (
                   <option key={w.id} value={w.id}>
                     {w.code} — {w.name}
@@ -430,20 +431,20 @@ export default function SalesOrdersPage(): ReactNode {
                 ))}
               </Select>
             </FormField>
-            <FormField id="so-date" label="Tanggal" required error={form.formState.errors.date?.message}>
+            <FormField id="so-date" label={t('common.date')} required error={form.formState.errors.date?.message}>
               <Input id="so-date" type="date" {...form.register('date')} />
             </FormField>
-            <FormField id="so-term" label="Termin (Hari)">
+            <FormField id="so-term" label={bi('Termin (Hari)', 'Payment Terms (Days)')}>
               <Input id="so-term" type="number" min={0} max={365} {...form.register('paymentTermDays')} />
             </FormField>
-            <FormField id="so-notes" label="Catatan" className="sm:col-span-2">
+            <FormField id="so-notes" label={t('common.notes')} className="sm:col-span-2">
               <Input id="so-notes" {...form.register('notes')} />
             </FormField>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-fg">Baris Item</span>
+              <span className="text-sm font-medium text-fg">{bi('Baris Item', 'Line Items')}</span>
               <Button
                 type="button"
                 size="sm"
@@ -451,18 +452,18 @@ export default function SalesOrdersPage(): ReactNode {
                 onClick={() => append({ productId: '', uomId: '', qty: '1', unitPrice: '0', discountPercent: '0', taxRateId: '' })}
               >
                 <Plus className="h-3.5 w-3.5" />
-                Tambah Baris
+                {bi('Tambah Baris', 'Add Line')}
               </Button>
             </div>
             {fields.map((field, idx) => (
               <div key={field.id} className="grid grid-cols-12 gap-2 rounded-md border border-border p-2">
                 <div className="col-span-4">
                   <Select
-                    aria-label="Produk"
+                    aria-label={t('common.product')}
                     value={form.watch(`lines.${idx}.productId`)}
                     onChange={(e) => handleProductChange(idx, e.target.value)}
                   >
-                    <option value="">— Pilih Produk —</option>
+                    <option value="">{bi('— Pilih Produk —', '— Select Product —')}</option>
                     {(productsQuery.data?.items ?? []).map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.sku} — {p.name}
@@ -472,14 +473,14 @@ export default function SalesOrdersPage(): ReactNode {
                 </div>
                 <div className="col-span-2">
                   <Select
-                    aria-label="Satuan"
+                    aria-label={t('common.unit')}
                     value={form.watch(`lines.${idx}.uomId`)}
                     onChange={(e) => {
                       form.setValue(`lines.${idx}.uomId`, e.target.value);
                       void resolveLinePrice(idx, form.getValues(`lines.${idx}.productId`), e.target.value, form.getValues(`lines.${idx}.qty`));
                     }}
                   >
-                    <option value="">— Satuan —</option>
+                    <option value="">{bi('— Satuan —', '— Unit —')}</option>
                     {(uomsQuery.data?.items ?? []).map((u) => (
                       <option key={u.id} value={u.id}>
                         {u.code}
@@ -491,17 +492,17 @@ export default function SalesOrdersPage(): ReactNode {
                   <Input placeholder="Qty" {...form.register(`lines.${idx}.qty`)} />
                 </div>
                 <div className="col-span-2">
-                  <Input placeholder="Harga" {...form.register(`lines.${idx}.unitPrice`)} />
+                  <Input placeholder={bi('Harga', 'Price')} {...form.register(`lines.${idx}.unitPrice`)} />
                 </div>
                 <div className="col-span-1">
                   <Input placeholder="Disc%" {...form.register(`lines.${idx}.discountPercent`)} />
                 </div>
                 <div className="col-span-1">
-                  <Select aria-label="Pajak" {...form.register(`lines.${idx}.taxRateId`)}>
+                  <Select aria-label={t('common.tax')} {...form.register(`lines.${idx}.taxRateId`)}>
                     <option value="">0%</option>
-                    {(taxRatesQuery.data?.items ?? []).map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
+                    {(taxRatesQuery.data?.items ?? []).map((tr) => (
+                      <option key={tr.id} value={tr.id}>
+                        {tr.name}
                       </option>
                     ))}
                   </Select>
@@ -517,46 +518,46 @@ export default function SalesOrdersPage(): ReactNode {
 
           <div className="flex flex-col items-end gap-1 rounded-md bg-surface-subtle p-3 text-xs">
             <div className="flex w-64 justify-between">
-              <span className="text-fg-muted">Subtotal</span>
+              <span className="text-fg-muted">{t('common.subtotal')}</span>
               <span className="font-mono">{formatCurrency(preview.subtotal)}</span>
             </div>
             <div className="flex w-64 justify-between">
-              <span className="text-fg-muted">Diskon</span>
+              <span className="text-fg-muted">{t('common.discount')}</span>
               <span className="font-mono">-{formatCurrency(preview.discount)}</span>
             </div>
             <div className="flex w-64 justify-between">
-              <span className="text-fg-muted">PPN</span>
+              <span className="text-fg-muted">{t('common.tax')}</span>
               <span className="font-mono">{formatCurrency(preview.tax)}</span>
             </div>
             <div className="flex w-64 justify-between border-t border-border pt-1 text-sm font-semibold">
-              <span>Grand Total</span>
+              <span>{t('common.grandTotal')}</span>
               <span className="font-mono">{formatCurrency(preview.grandTotal)}</span>
             </div>
           </div>
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button type="submit" loading={createMutation.isPending}>
-              Simpan Draft SO
+              {bi('Simpan Draft SO', 'Save SO Draft')}
             </Button>
           </div>
         </form>
       </ModalDialog>
 
-      <ModalDialog open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing ? `Detail ${viewing.number}` : ''} size="lg">
+      <ModalDialog open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing ? `${t('common.detail')} ${viewing.number}` : ''} size="lg">
         {viewing && (
           <div className="space-y-4 text-sm">
             <div className="grid grid-cols-2 gap-3 rounded-md bg-surface-subtle p-3">
               <div>
-                <p className="text-xs text-fg-muted">Customer</p>
+                <p className="text-xs text-fg-muted">{t('common.customer')}</p>
                 <p className="font-medium">
                   {viewing.customer.code} — {viewing.customer.name}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-fg-muted">Gudang & Status</p>
+                <p className="text-xs text-fg-muted">{bi('Gudang & Status', 'Warehouse & Status')}</p>
                 <div className="flex items-center gap-2">
                   <span>{viewing.warehouse.name}</span>
                   <DocStatusBadge status={viewing.status} />
@@ -566,11 +567,11 @@ export default function SalesOrdersPage(): ReactNode {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-border text-fg-muted">
-                  <th className="py-2">Produk</th>
+                  <th className="py-2">{t('common.product')}</th>
                   <th className="py-2 text-right">Qty</th>
-                  <th className="py-2 text-right">Terkirim</th>
-                  <th className="py-2 text-right">Harga</th>
-                  <th className="py-2 text-right">Total</th>
+                  <th className="py-2 text-right">{bi('Terkirim', 'Shipped')}</th>
+                  <th className="py-2 text-right">{bi('Harga', 'Price')}</th>
+                  <th className="py-2 text-right">{t('common.total')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -589,19 +590,19 @@ export default function SalesOrdersPage(): ReactNode {
                 ))}
               </tbody>
             </table>
-            <div className="text-right font-mono text-base font-semibold">Total: {formatCurrency(viewing.grandTotal)}</div>
+            <div className="text-right font-mono text-base font-semibold">{t('common.total')}: {formatCurrency(viewing.grandTotal)}</div>
           </div>
         )}
       </ModalDialog>
 
-      <ModalDialog open={Boolean(cancelTarget)} onClose={() => setCancelTarget(null)} title={`Batalkan ${cancelTarget?.number ?? ''}`} size="sm">
+      <ModalDialog open={Boolean(cancelTarget)} onClose={() => setCancelTarget(null)} title={`${t('common.cancel')} ${cancelTarget?.number ?? ''}`} size="sm">
         <div className="space-y-4">
-          <FormField id="so-cancel-reason" label="Alasan Pembatalan" required>
+          <FormField id="so-cancel-reason" label={bi('Alasan Pembatalan', 'Cancellation Reason')} required>
             <Textarea id="so-cancel-reason" rows={3} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} />
           </FormField>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setCancelTarget(null)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button
               variant="destructive"
@@ -609,7 +610,7 @@ export default function SalesOrdersPage(): ReactNode {
               loading={cancelMutation.isPending}
               onClick={() => cancelTarget && cancelMutation.mutate({ id: cancelTarget.id, reason: cancelReason })}
             >
-              Batalkan SO
+              {bi('Batalkan SO', 'Cancel SO')}
             </Button>
           </div>
         </div>
@@ -621,9 +622,9 @@ export default function SalesOrdersPage(): ReactNode {
         onConfirm={() => confirmAction && actionMutation.mutate(confirmAction)}
         loading={actionMutation.isPending}
         destructive={confirmAction?.action === 'delete'}
-        confirmLabel={confirmAction?.action === 'confirm' ? 'Konfirmasi' : 'Hapus'}
-        title={confirmAction ? `${confirmAction.action === 'confirm' ? 'Konfirmasi' : 'Hapus'} ${confirmAction.doc.number}?` : ''}
-        description="Konfirmasi SO akan mereservasi stok gudang dan memvalidasi batas kredit customer."
+        confirmLabel={confirmAction?.action === 'confirm' ? t('common.confirm') : t('common.delete')}
+        title={confirmAction ? `${confirmAction.action === 'confirm' ? t('common.confirm') : t('common.delete')} ${confirmAction.doc.number}?` : ''}
+        description={bi('Konfirmasi SO akan mereservasi stok gudang dan memvalidasi batas kredit customer.', 'Confirming SO will reserve warehouse stock and validate customer credit limit.')}
       />
     </div>
   );

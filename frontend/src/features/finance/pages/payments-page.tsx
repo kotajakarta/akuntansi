@@ -57,7 +57,7 @@ function todayIso(): string {
 }
 
 export default function PaymentsPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const directionFilter = lp.get('direction');
@@ -176,14 +176,14 @@ export default function PaymentsPage(): ReactNode {
       });
     },
     onSuccess: () => {
-      toast.success('Pembayaran berhasil dibuat');
+      toast.success(bi('Pembayaran berhasil dibuat', 'Payment created'));
       setCreateOpen(false);
       setPartnerId('');
       setReference('');
       setAllocRows([]);
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal membuat pembayaran'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal membuat pembayaran', 'Failed to create payment')),
   });
 
   const actionMutation = useMutation({
@@ -192,24 +192,28 @@ export default function PaymentsPage(): ReactNode {
       return apiPost(`/payments/${doc.id}/${action}`);
     },
     onSuccess: (_d, vars) => {
-      const label = { post: 'diposting (jurnal kas/bank & pelunasan)', cancel: 'dibatalkan', delete: 'dihapus' }[vars.action];
-      toast.success(`Pembayaran ${vars.doc.number} berhasil ${label}`);
+      const label = {
+        post: bi('diposting (jurnal kas/bank & pelunasan)', 'posted (cash/bank & settlement journaled)'),
+        cancel: bi('dibatalkan', 'cancelled'),
+        delete: bi('dihapus', 'deleted'),
+      }[vars.action];
+      toast.success(bi(`Pembayaran ${vars.doc.number} berhasil ${label}`, `Payment ${vars.doc.number} ${label}`));
       setConfirmAction(null);
       setViewing(null);
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal memproses pembayaran'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal memproses pembayaran', 'Failed to process payment')),
   });
 
   const columns: ColumnDef<PaymentItem>[] = [
     {
       accessorKey: 'number',
-      header: 'Nomor',
+      header: bi('Nomor', 'Number'),
       cell: ({ row }) => <span className="font-mono text-xs font-semibold">{row.original.number}</span>,
     },
     {
       accessorKey: 'direction',
-      header: 'Arah',
+      header: bi('Arah', 'Direction'),
       cell: ({ row }) =>
         row.original.direction === 'IN' ? (
           <Badge variant="success" dot>
@@ -223,7 +227,7 @@ export default function PaymentsPage(): ReactNode {
     },
     {
       accessorKey: 'date',
-      header: 'Tanggal',
+      header: t('common.date'),
       cell: ({ row }) => formatDate(row.original.date),
     },
     {
@@ -233,44 +237,44 @@ export default function PaymentsPage(): ReactNode {
     },
     {
       accessorKey: 'cashBankAccount.name',
-      header: 'Kas / Bank',
+      header: bi('Kas / Bank', 'Cash / Bank'),
       cell: ({ row }) => `${row.original.cashBankAccount.code} — ${row.original.cashBankAccount.name}`,
     },
     {
       accessorKey: 'amount',
-      header: 'Nominal',
+      header: bi('Nominal', 'Amount'),
       meta: { align: 'right' },
       cell: ({ row }) => <span className="font-mono font-medium">{formatCurrency(row.original.amount)}</span>,
     },
     {
       accessorKey: 'status',
-      header: 'Status',
+      header: t('common.status'),
       cell: ({ row }) => <DocStatusBadge status={row.original.status} />,
     },
     {
       id: 'actions',
-      header: 'Aksi',
+      header: t('common.actions'),
       meta: { align: 'right' },
       cell: ({ row }) => {
         const doc = row.original;
         return (
           <div className="flex items-center justify-end gap-1">
-            <Button size="icon" variant="ghost" title="Detail" onClick={() => setViewing(doc)}>
+            <Button size="icon" variant="ghost" title={t('common.detail')} onClick={() => setViewing(doc)}>
               <Eye className="h-4 w-4" />
             </Button>
             {doc.status === 'DRAFT' && (
               <PermissionGate permission="finance.payment">
-                <Button size="icon" variant="ghost" title="Posting" onClick={() => setConfirmAction({ doc, action: 'post' })}>
+                <Button size="icon" variant="ghost" title={t('common.post')} onClick={() => setConfirmAction({ doc, action: 'post' })}>
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 </Button>
-                <Button size="icon" variant="ghost" title="Hapus" onClick={() => setConfirmAction({ doc, action: 'delete' })}>
+                <Button size="icon" variant="ghost" title={t('common.delete')} onClick={() => setConfirmAction({ doc, action: 'delete' })}>
                   <Trash2 className="h-4 w-4 text-destructive" />
                 </Button>
               </PermissionGate>
             )}
             {(doc.status === 'DRAFT' || doc.status === 'POSTED') && (
               <PermissionGate permission="finance.payment">
-                <Button size="icon" variant="ghost" title="Batalkan" onClick={() => setConfirmAction({ doc, action: 'cancel' })}>
+                <Button size="icon" variant="ghost" title={t('common.cancel')} onClick={() => setConfirmAction({ doc, action: 'cancel' })}>
                   <X className="h-4 w-4 text-fg-muted" />
                 </Button>
               </PermissionGate>
@@ -299,25 +303,25 @@ export default function PaymentsPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari nomor pembayaran..."
+        searchPlaceholder={bi('Cari nomor pembayaran...', 'Search payment number...')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
-        <Select aria-label="Filter arah" className="w-40" value={directionFilter} onChange={(e) => lp.setParam('direction', e.target.value)}>
-          <option value="">Semua Arah</option>
-          <option value="IN">Terima (AR)</option>
-          <option value="OUT">Bayar (AP)</option>
+        <Select aria-label={bi('Filter arah', 'Filter direction')} className="w-40" value={directionFilter} onChange={(e) => lp.setParam('direction', e.target.value)}>
+          <option value="">{bi('Semua Arah', 'All Directions')}</option>
+          <option value="IN">{bi('Terima (AR)', 'Receive (AR)')}</option>
+          <option value="OUT">{bi('Bayar (AP)', 'Pay (AP)')}</option>
         </Select>
-        <Select aria-label="Filter status" className="w-40" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
-          <option value="">Semua Status</option>
-          <option value="DRAFT">Draft</option>
-          <option value="POSTED">Diposting</option>
-          <option value="CANCELLED">Dibatalkan</option>
+        <Select aria-label={bi('Filter status', 'Filter status')} className="w-40" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
+          <option value="">{bi('Semua Status', 'All Statuses')}</option>
+          <option value="DRAFT">{t('status.DRAFT')}</option>
+          <option value="POSTED">{t('status.POSTED')}</option>
+          <option value="CANCELLED">{t('status.CANCELLED')}</option>
         </Select>
       </DataTableToolbar>
 
       <DataTable
-        label="Tabel Pembayaran"
+        label={bi('Tabel Pembayaran', 'Payments table')}
         columns={columns}
         data={listQuery.data?.items ?? []}
         meta={listQuery.data?.meta}
@@ -325,14 +329,14 @@ export default function PaymentsPage(): ReactNode {
         onPageChange={lp.setPage}
         hasActiveFilter={lp.hasActiveFilter}
         onResetFilter={lp.resetAll}
-        emptyTitle="Belum ada pembayaran"
-        emptyDescription="Buat pembayaran baru untuk melunasi invoice piutang atau tagihan hutang."
+        emptyTitle={bi('Belum ada pembayaran', 'No payments yet')}
+        emptyDescription={bi('Buat pembayaran baru untuk melunasi invoice piutang atau tagihan hutang.', 'Create a new payment to settle receivables or payables.')}
       />
 
-      <ModalDialog open={createOpen} onClose={() => setCreateOpen(false)} title="Buat Pembayaran AP/AR" size="lg">
+      <ModalDialog open={createOpen} onClose={() => setCreateOpen(false)} title={bi('Buat Pembayaran AP/AR', 'Create AP/AR Payment')} size="lg">
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <FormField id="pay-dir" label="Jenis Pembayaran" required>
+            <FormField id="pay-dir" label={bi('Jenis Pembayaran', 'Payment Type')} required>
               <Select
                 id="pay-dir"
                 value={direction}
@@ -342,16 +346,16 @@ export default function PaymentsPage(): ReactNode {
                   setAllocRows([]);
                 }}
               >
-                <option value="IN">Penerimaan Piutang (IN / Customer)</option>
-                <option value="OUT">Pembayaran Hutang (OUT / Supplier)</option>
+                <option value="IN">{bi('Penerimaan Piutang (IN / Customer)', 'AR Receipt (IN / Customer)')}</option>
+                <option value="OUT">{bi('Pembayaran Hutang (OUT / Supplier)', 'AP Payment (OUT / Supplier)')}</option>
               </Select>
             </FormField>
-            <FormField id="pay-date" label="Tanggal" required>
+            <FormField id="pay-date" label={t('common.date')} required>
               <Input id="pay-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </FormField>
-            <FormField id="pay-cb" label="Akun Kas / Bank" required>
+            <FormField id="pay-cb" label={bi('Akun Kas / Bank', 'Cash / Bank Account')} required>
               <Select id="pay-cb" value={cashBankAccountId} onChange={(e) => setCashBankAccountId(e.target.value)}>
-                <option value="">— Pilih Kas/Bank —</option>
+                <option value="">{bi('— Pilih Kas/Bank —', '— Select Cash/Bank —')}</option>
                 {(cashBanksQuery.data?.items ?? []).map((cb) => (
                   <option key={cb.id} value={cb.id}>
                     {cb.code} — {cb.name}
@@ -359,9 +363,9 @@ export default function PaymentsPage(): ReactNode {
                 ))}
               </Select>
             </FormField>
-            <FormField id="pay-partner" label={direction === 'IN' ? 'Customer' : 'Supplier'} required>
+            <FormField id="pay-partner" label={direction === 'IN' ? t('common.customer') : t('common.supplier')} required>
               <Select id="pay-partner" value={partnerId} onChange={(e) => setPartnerId(e.target.value)}>
-                <option value="">— Pilih {direction === 'IN' ? 'Customer' : 'Supplier'} —</option>
+                <option value="">{direction === 'IN' ? bi('— Pilih Customer —', '— Select Customer —') : bi('— Pilih Supplier —', '— Select Supplier —')}</option>
                 {((direction === 'IN' ? customersQuery.data?.items : suppliersQuery.data?.items) ?? []).map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.code} — {p.name}
@@ -369,22 +373,22 @@ export default function PaymentsPage(): ReactNode {
                 ))}
               </Select>
             </FormField>
-            <FormField id="pay-ref" label="Referensi Transfer / Cek" className="sm:col-span-2">
+            <FormField id="pay-ref" label={bi('Referensi Transfer / Cek', 'Transfer / Check Reference')} className="sm:col-span-2">
               <Input id="pay-ref" placeholder="TRF-BCA-20261221" value={reference} onChange={(e) => setReference(e.target.value)} />
             </FormField>
           </div>
 
           {openDocsQuery.isLoading ? (
-            <p className="text-xs text-fg-muted">Memuat dokumen belum lunas...</p>
+            <p className="text-xs text-fg-muted">{bi('Memuat dokumen belum lunas...', 'Loading unpaid documents...')}</p>
           ) : allocRows.length > 0 ? (
             <div className="space-y-2">
-              <p className="text-sm font-medium text-fg">Alokasi Dokumen Belum Lunas</p>
+              <p className="text-sm font-medium text-fg">{bi('Alokasi Dokumen Belum Lunas', 'Unpaid Document Allocation')}</p>
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-border text-fg-muted">
-                    <th className="py-1.5">Nomor Dokumen</th>
-                    <th className="py-1.5 text-right">Sisa Tagihan</th>
-                    <th className="py-1.5 text-right w-40">Nominal Bayar</th>
+                    <th className="py-1.5">{bi('Nomor Dokumen', 'Document Number')}</th>
+                    <th className="py-1.5 text-right">{bi('Sisa Tagihan', 'Outstanding')}</th>
+                    <th className="py-1.5 text-right w-40">{bi('Nominal Bayar', 'Payment Amount')}</th>
                     <th className="py-1.5 text-right w-20" />
                   </tr>
                 </thead>
@@ -412,7 +416,7 @@ export default function PaymentsPage(): ReactNode {
                             )
                           }
                         >
-                          Lunas
+                          {bi('Lunas', 'Full')}
                         </Button>
                       </td>
                     </tr>
@@ -420,39 +424,39 @@ export default function PaymentsPage(): ReactNode {
                 </tbody>
               </table>
               <div className="flex justify-end rounded-md bg-surface-subtle p-2.5 text-sm font-semibold">
-                Total Alokasi: <span className="ml-2 font-mono">{formatCurrency(totalAllocated)}</span>
+                {bi('Total Alokasi', 'Total Allocated')}: <span className="ml-2 font-mono">{formatCurrency(totalAllocated)}</span>
               </div>
             </div>
           ) : partnerId ? (
-            <p className="text-xs text-fg-muted">Tidak ada dokumen belum lunas untuk partner ini.</p>
+            <p className="text-xs text-fg-muted">{bi('Tidak ada dokumen belum lunas untuk partner ini.', 'No unpaid documents for this partner.')}</p>
           ) : null}
 
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button
               disabled={!cashBankAccountId || !partnerId || totalAllocated <= 0}
               loading={createMutation.isPending}
               onClick={() => createMutation.mutate()}
             >
-              Simpan Draft Pembayaran
+              {bi('Simpan Draft Pembayaran', 'Save Payment Draft')}
             </Button>
           </div>
         </div>
       </ModalDialog>
 
-      <ModalDialog open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing ? `Detail ${viewing.number}` : ''} size="md">
+      <ModalDialog open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing ? `${t('common.detail')} ${viewing.number}` : ''} size="md">
         {viewing && (
           <div className="space-y-4 text-sm">
             <div className="grid grid-cols-2 gap-3 rounded-md bg-surface-subtle p-3">
               <div>
                 <p className="text-xs text-fg-muted">Partner</p>
                 <p className="font-medium">{viewing.customer?.name ?? viewing.supplier?.name}</p>
-                <p className="text-xs text-fg-muted">Kas/Bank: {viewing.cashBankAccount.name}</p>
+                <p className="text-xs text-fg-muted">{bi('Kas/Bank', 'Cash/Bank')}: {viewing.cashBankAccount.name}</p>
               </div>
               <div>
-                <p className="text-xs text-fg-muted">Total & Status</p>
+                <p className="text-xs text-fg-muted">{bi('Total & Status', 'Total & Status')}</p>
                 <p className="font-mono font-semibold">{formatCurrency(viewing.amount)}</p>
                 <DocStatusBadge status={viewing.status} />
               </div>
@@ -460,8 +464,8 @@ export default function PaymentsPage(): ReactNode {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-border text-fg-muted">
-                  <th className="py-2">Dokumen Dialokasikan</th>
-                  <th className="py-2 text-right">Nominal</th>
+                  <th className="py-2">{bi('Dokumen Dialokasikan', 'Allocated Document')}</th>
+                  <th className="py-2 text-right">{bi('Nominal', 'Amount')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -483,13 +487,13 @@ export default function PaymentsPage(): ReactNode {
         onConfirm={() => confirmAction && actionMutation.mutate(confirmAction)}
         loading={actionMutation.isPending}
         destructive={confirmAction?.action !== 'post'}
-        confirmLabel={confirmAction ? { post: 'Posting', cancel: 'Batalkan', delete: 'Hapus' }[confirmAction.action] : 'Ya'}
+        confirmLabel={confirmAction ? { post: t('common.post'), cancel: t('common.cancel'), delete: t('common.delete') }[confirmAction.action] : t('common.yes')}
         title={
           confirmAction
-            ? `${{ post: 'Posting', cancel: 'Batalkan', delete: 'Hapus' }[confirmAction.action]} ${confirmAction.doc.number}?`
+            ? `${{ post: t('common.post'), cancel: t('common.cancel'), delete: t('common.delete') }[confirmAction.action]} ${confirmAction.doc.number}?`
             : ''
         }
-        description="Posting pembayaran akan langsung memperbarui status pelunasan tagihan/invoice dan menjurnal kas/bank."
+        description={bi('Posting pembayaran akan langsung memperbarui status pelunasan tagihan/invoice dan menjurnal kas/bank.', 'Posting payment will immediately update bill/invoice settlement status and journal cash/bank.')}
       />
     </div>
   );

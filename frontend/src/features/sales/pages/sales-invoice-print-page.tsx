@@ -11,7 +11,7 @@ import { terbilangRupiahLocalized } from '@/lib/terbilang';
 import type { SalesInvoiceItem } from './sales-invoices-page';
 
 export default function SalesInvoicePrintPage(): ReactNode {
-  const { t, locale } = useT();
+  const { t, bi, locale } = useT();
   const { id } = useParams<{ id: string }>();
   const companyQuery = usePrintCompany();
   const invQuery = useQuery({
@@ -31,7 +31,7 @@ export default function SalesInvoicePrintPage(): ReactNode {
 
   const doc = invQuery.data;
   if (!doc) {
-    return <div className="p-8 text-center text-sm text-destructive">Invoice tidak ditemukan.</div>;
+    return <div className="p-8 text-center text-sm text-destructive">{bi('Invoice tidak ditemukan.', 'Invoice not found.')}</div>;
   }
 
   const company = companyQuery.data;
@@ -55,12 +55,12 @@ export default function SalesInvoicePrintPage(): ReactNode {
         <thead>
           <tr className="border-y-2 border-slate-800 bg-slate-50 text-left">
             <th className="py-2 px-2">No</th>
-            <th className="py-2 px-2">Produk</th>
+            <th className="py-2 px-2">{t('common.product')}</th>
             <th className="py-2 px-2 text-right">Qty</th>
-            <th className="py-2 px-2">Satuan</th>
-            <th className="py-2 px-2 text-right">Harga</th>
-            <th className="py-2 px-2 text-right">Diskon</th>
-            <th className="py-2 px-2 text-right">Total</th>
+            <th className="py-2 px-2">{t('common.unit')}</th>
+            <th className="py-2 px-2 text-right">{bi('Harga', 'Price')}</th>
+            <th className="py-2 px-2 text-right">{t('common.discount')}</th>
+            <th className="py-2 px-2 text-right">{t('common.total')}</th>
           </tr>
         </thead>
         <tbody>

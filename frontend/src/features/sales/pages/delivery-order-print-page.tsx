@@ -10,7 +10,7 @@ import { useT } from '@/lib/i18n/translations';
 import type { DeliveryOrderItem } from './delivery-orders-page';
 
 export default function DeliveryOrderPrintPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const { id } = useParams<{ id: string }>();
   const doQuery = useQuery({
     queryKey: ['delivery-orders', 'detail', id],
@@ -29,7 +29,7 @@ export default function DeliveryOrderPrintPage(): ReactNode {
 
   const doc = doQuery.data;
   if (!doc) {
-    return <div className="p-8 text-center text-sm text-destructive">Surat Jalan tidak ditemukan.</div>;
+    return <div className="p-8 text-center text-sm text-destructive">{bi('Surat Jalan tidak ditemukan.', 'Delivery Order not found.')}</div>;
   }
 
   return (
@@ -45,8 +45,8 @@ export default function DeliveryOrderPrintPage(): ReactNode {
           <p className="mt-1 text-slate-900">
             {t('common.warehouse')}: {doc.warehouse.code} — {doc.warehouse.name}
           </p>
-          <p className="text-slate-600">Vehicle: {doc.vehicleNo || '-'}</p>
-          <p className="text-slate-600">Driver: {doc.driverName || '-'}</p>
+          <p className="text-slate-600">{bi('Kendaraan', 'Vehicle')}: {doc.vehicleNo || '-'}</p>
+          <p className="text-slate-600">{bi('Sopir', 'Driver')}: {doc.driverName || '-'}</p>
         </div>
       </div>
 
@@ -54,11 +54,11 @@ export default function DeliveryOrderPrintPage(): ReactNode {
         <thead>
           <tr className="border-y-2 border-slate-800 bg-slate-50 text-left">
             <th className="py-2 px-2">No</th>
-            <th className="py-2 px-2">Kode SKU</th>
-            <th className="py-2 px-2">Nama Barang</th>
+            <th className="py-2 px-2">{bi('Kode SKU', 'SKU Code')}</th>
+            <th className="py-2 px-2">{bi('Nama Barang', 'Item Name')}</th>
             <th className="py-2 px-2 text-right">Qty</th>
-            <th className="py-2 px-2">Satuan</th>
-            <th className="py-2 px-2">Keterangan</th>
+            <th className="py-2 px-2">{t('common.unit')}</th>
+            <th className="py-2 px-2">{bi('Keterangan', 'Remarks')}</th>
           </tr>
         </thead>
         <tbody>
@@ -71,7 +71,7 @@ export default function DeliveryOrderPrintPage(): ReactNode {
               </td>
               <td className="py-2 px-2 text-right font-mono font-semibold">{formatNumber(line.qty)}</td>
               <td className="py-2 px-2">{line.uom.code}</td>
-              <td className="py-2 px-2 text-slate-500">Baik / Lengkap</td>
+              <td className="py-2 px-2 text-slate-500">{bi('Baik / Lengkap', 'Good / Complete')}</td>
             </tr>
           ))}
         </tbody>
@@ -79,8 +79,8 @@ export default function DeliveryOrderPrintPage(): ReactNode {
 
       {doc.notes && (
         <div className="text-xs">
-          <p className="font-semibold text-slate-700">Catatan Pengiriman:</p>
-          <p className="text-slate-600">{doc.notes}</p>
+          <p className="font-semibold text-slate-700">{bi('Catatan Pengiriman:', 'Delivery Notes:')}</p>
+          <p className="text-slate-600"><TranslatedText text={doc.notes} /></p>
         </div>
       )}
 
@@ -88,17 +88,17 @@ export default function DeliveryOrderPrintPage(): ReactNode {
         <div>
           <p className="text-slate-600">{t('print.warehouseDept')}</p>
           <div className="h-16" />
-          <p className="border-t border-slate-400 pt-1 text-slate-700">Signature</p>
+          <p className="border-t border-slate-400 pt-1 text-slate-700">{bi('Tanda Tangan', 'Signature')}</p>
         </div>
         <div>
           <p className="text-slate-600">{t('print.driver')}</p>
           <div className="h-16" />
-          <p className="border-t border-slate-400 pt-1 text-slate-700">{doc.driverName || 'Signature'}</p>
+          <p className="border-t border-slate-400 pt-1 text-slate-700">{doc.driverName || bi('Tanda Tangan', 'Signature')}</p>
         </div>
         <div>
           <p className="text-slate-600">{t('print.receivedBy')}</p>
           <div className="h-16" />
-          <p className="border-t border-slate-400 pt-1 text-slate-700">Nama, Tanda Tangan & Stempel</p>
+          <p className="border-t border-slate-400 pt-1 text-slate-700">{bi('Nama, Tanda Tangan & Stempel', 'Name, Signature & Stamp')}</p>
         </div>
       </div>
     </PrintLayout>

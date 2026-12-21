@@ -46,7 +46,7 @@ const cashBankSchema = z.object({
 type CashBankForm = z.infer<typeof cashBankSchema>;
 
 export default function CashBankPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortOrder: 'asc' });
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -107,41 +107,41 @@ export default function CashBankPage(): ReactNode {
       return apiPost('/cash-bank-accounts', payload);
     },
     onSuccess: () => {
-      toast.success(editing ? 'Akun kas/bank diperbarui' : 'Akun kas/bank dibuat');
+      toast.success(editing ? bi('Akun kas/bank diperbarui', 'Cash/bank account updated') : bi('Akun kas/bank dibuat', 'Cash/bank account created'));
       setModalOpen(false);
       void qc.invalidateQueries({ queryKey: ['cash-bank-accounts'] });
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menyimpan akun kas/bank'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menyimpan akun kas/bank', 'Failed to save cash/bank account')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiDelete(`/cash-bank-accounts/${id}`),
     onSuccess: () => {
-      toast.success('Akun kas/bank dihapus');
+      toast.success(bi('Akun kas/bank dihapus', 'Cash/bank account deleted'));
       setDeleting(null);
       void qc.invalidateQueries({ queryKey: ['cash-bank-accounts'] });
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menghapus akun kas/bank'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menghapus akun kas/bank', 'Failed to delete cash/bank account')),
   });
 
   const columns: ColumnDef<CashBankAccountItem>[] = [
     {
       accessorKey: 'code',
-      header: 'Kode',
+      header: t('common.code'),
       cell: ({ row }) => <span className="font-mono text-xs font-semibold">{row.original.code}</span>,
     },
     {
       accessorKey: 'name',
-      header: 'Nama Akun',
+      header: bi('Nama Akun', 'Account Name'),
     },
     {
       id: 'bank',
-      header: 'Bank / No. Rekening',
+      header: bi('Bank / No. Rekening', 'Bank / Account No.'),
       cell: ({ row }) => [row.original.bankName, row.original.accountNumber].filter(Boolean).join(' · ') || '-',
     },
     {
       id: 'coa',
-      header: 'Akun COA',
+      header: bi('Akun COA', 'COA Account'),
       cell: ({ row }) =>
         row.original.account ? (
           <span className="font-mono text-xs">
@@ -153,20 +153,20 @@ export default function CashBankPage(): ReactNode {
     },
     {
       accessorKey: 'isActive',
-      header: 'Status',
+      header: t('common.status'),
       cell: ({ row }) => <ActiveBadge active={row.original.isActive} />,
     },
     {
       id: 'actions',
-      header: 'Aksi',
+      header: t('common.actions'),
       meta: { align: 'right' },
       cell: ({ row }) => (
         <PermissionGate permission="finance.cashbank">
           <div className="flex items-center justify-end gap-1">
-            <Button size="icon" variant="ghost" title="Edit" onClick={() => openEdit(row.original)}>
+            <Button size="icon" variant="ghost" title={t('common.edit')} onClick={() => openEdit(row.original)}>
               <Pencil className="h-4 w-4" />
             </Button>
-            <Button size="icon" variant="ghost" title="Hapus" onClick={() => setDeleting(row.original)}>
+            <Button size="icon" variant="ghost" title={t('common.delete')} onClick={() => setDeleting(row.original)}>
               <Trash2 className="h-4 w-4 text-destructive" />
             </Button>
           </div>
@@ -193,13 +193,13 @@ export default function CashBankPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari kode atau nama kas/bank..."
+        searchPlaceholder={bi('Cari kode atau nama kas/bank...', 'Search cash/bank code or name...')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       />
 
       <DataTable
-        label="Tabel Kas dan Bank"
+        label={bi('Tabel Kas dan Bank', 'Cash & bank table')}
         columns={columns}
         data={listQuery.data?.items ?? []}
         meta={listQuery.data?.meta}
@@ -207,23 +207,23 @@ export default function CashBankPage(): ReactNode {
         onPageChange={lp.setPage}
         hasActiveFilter={lp.hasActiveFilter}
         onResetFilter={lp.resetAll}
-        emptyTitle="Belum ada akun kas/bank"
-        emptyDescription="Tambahkan akun kas atau rekening bank untuk transaksi pembayaran AP/AR."
+        emptyTitle={bi('Belum ada akun kas/bank', 'No cash/bank accounts yet')}
+        emptyDescription={bi('Tambahkan akun kas atau rekening bank untuk transaksi pembayaran AP/AR.', 'Add cash or bank accounts for AP/AR payment transactions.')}
       />
 
-      <ModalDialog open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit Kas/Bank' : 'Tambah Kas/Bank'} size="md">
+      <ModalDialog open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? bi('Edit Kas/Bank', 'Edit Cash/Bank') : t('fin.cb.add')} size="md">
         <form onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <FormField id="cb-code" label="Kode" required error={form.formState.errors.code?.message}>
+            <FormField id="cb-code" label={t('common.code')} required error={form.formState.errors.code?.message}>
               <Input id="cb-code" placeholder="BCA-OPS" {...form.register('code')} />
             </FormField>
-            <FormField id="cb-name" label="Nama Akun" required error={form.formState.errors.name?.message}>
-              <Input id="cb-name" placeholder="Bank BCA Operasional" {...form.register('name')} />
+            <FormField id="cb-name" label={bi('Nama Akun', 'Account Name')} required error={form.formState.errors.name?.message}>
+              <Input id="cb-name" placeholder={bi('Bank BCA Operasional', 'BCA Operational Bank')} {...form.register('name')} />
             </FormField>
           </div>
-          <FormField id="cb-coa" label="Akun COA (Aset Postable)" required error={form.formState.errors.accountId?.message}>
+          <FormField id="cb-coa" label={bi('Akun COA (Aset Postable)', 'COA Account (Postable Asset)')} required error={form.formState.errors.accountId?.message}>
             <Select id="cb-coa" {...form.register('accountId')}>
-              <option value="">— Pilih Akun COA —</option>
+              <option value="">{bi('— Pilih Akun COA —', '— Select COA Account —')}</option>
               {(coaQuery.data ?? []).map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.code} — {a.name}
@@ -232,23 +232,23 @@ export default function CashBankPage(): ReactNode {
             </Select>
           </FormField>
           <div className="grid gap-3 sm:grid-cols-2">
-            <FormField id="cb-bank" label="Nama Bank">
+            <FormField id="cb-bank" label={bi('Nama Bank', 'Bank Name')}>
               <Input id="cb-bank" placeholder="BCA" {...form.register('bankName')} />
             </FormField>
-            <FormField id="cb-accno" label="Nomor Rekening">
+            <FormField id="cb-accno" label={bi('Nomor Rekening', 'Account Number')}>
               <Input id="cb-accno" placeholder="1234567890" {...form.register('accountNumber')} />
             </FormField>
           </div>
           <label className="inline-flex items-center gap-2 text-sm text-fg">
             <Checkbox {...form.register('isActive')} />
-            <span>Akun aktif</span>
+            <span>{bi('Akun aktif', 'Active account')}</span>
           </label>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button type="submit" loading={saveMutation.isPending}>
-              Simpan
+              {t('common.save')}
             </Button>
           </div>
         </form>
@@ -260,9 +260,9 @@ export default function CashBankPage(): ReactNode {
         onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
         loading={deleteMutation.isPending}
         destructive
-        confirmLabel="Hapus"
-        title={`Hapus ${deleting?.name ?? ''}?`}
-        description="Akun kas/bank yang sudah digunakan dalam pembayaran tidak dapat dihapus."
+        confirmLabel={t('common.delete')}
+        title={`${t('common.delete')} ${deleting?.name ?? ''}?`}
+        description={bi('Akun kas/bank yang sudah digunakan dalam pembayaran tidak dapat dihapus.', 'Cash/bank accounts already used in payments cannot be deleted.')}
       />
     </div>
   );

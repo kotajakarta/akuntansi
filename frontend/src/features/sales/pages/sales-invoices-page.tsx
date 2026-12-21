@@ -66,7 +66,7 @@ function todayIso(): string {
 }
 
 export default function SalesInvoicesPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const statusFilter = lp.get('status');
@@ -154,7 +154,7 @@ export default function SalesInvoicesPage(): ReactNode {
           .map((l) => ({ deliveryOrderLineId: l.deliveryOrderLineId, qty: l.qty })),
       }),
     onSuccess: () => {
-      toast.success('Invoice penjualan berhasil dibuat');
+      toast.success(bi('Invoice penjualan berhasil dibuat', 'Sales invoice created'));
       setCreateOpen(false);
       setSelectedDoId('');
       setSalesOrderId('');
@@ -162,7 +162,7 @@ export default function SalesInvoicesPage(): ReactNode {
       setDraftLines([]);
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal membuat invoice'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal membuat invoice', 'Failed to create invoice')),
   });
 
   const actionMutation = useMutation({
@@ -171,13 +171,17 @@ export default function SalesInvoicesPage(): ReactNode {
       return apiPost(`/sales-invoices/${doc.id}/${action}`);
     },
     onSuccess: (_d, vars) => {
-      const label = { post: 'diposting (piutang & pendapatan dijurnal)', cancel: 'dibatalkan', delete: 'dihapus' }[vars.action];
-      toast.success(`Invoice ${vars.doc.number} berhasil ${label}`);
+      const label = {
+        post: bi('diposting (piutang & pendapatan dijurnal)', 'posted (AR & revenue journaled)'),
+        cancel: bi('dibatalkan', 'cancelled'),
+        delete: bi('dihapus', 'deleted'),
+      }[vars.action];
+      toast.success(bi(`Invoice ${vars.doc.number} berhasil ${label}`, `Invoice ${vars.doc.number} ${label}`));
       setConfirmAction(null);
       setViewing(null);
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal memproses invoice'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal memproses invoice', 'Failed to process invoice')),
   });
 
   const taxMutation = useMutation({
@@ -187,11 +191,11 @@ export default function SalesInvoicesPage(): ReactNode {
         taxInvoiceDate,
       }),
     onSuccess: () => {
-      toast.success('Nomor Faktur Pajak berhasil disimpan');
+      toast.success(bi('Nomor Faktur Pajak berhasil disimpan', 'Tax invoice number saved'));
       setTaxModal(null);
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menyimpan Faktur Pajak'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menyimpan Faktur Pajak', 'Failed to save tax invoice')),
   });
 
   const handleExport = async (kind: 'sales' | 'coretax'): Promise<void> => {
@@ -200,9 +204,9 @@ export default function SalesInvoicesPage(): ReactNode {
       const path = kind === 'sales' ? '/reporting/exports/sales.csv' : '/reporting/exports/coretax.csv';
       const filename = kind === 'sales' ? 'laporan-penjualan.csv' : 'coretax-keluaran.csv';
       await apiDownloadCsv(path, filename);
-      toast.success(`${filename} berhasil diunduh`);
+      toast.success(bi(`${filename} berhasil diunduh`, `${filename} downloaded`));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Gagal mengunduh CSV');
+      toast.error(err instanceof ApiError ? err.message : bi('Gagal mengunduh CSV', 'Failed to download CSV'));
     } finally {
       setExporting(null);
     }
@@ -211,7 +215,7 @@ export default function SalesInvoicesPage(): ReactNode {
   const columns: ColumnDef<SalesInvoiceItem>[] = [
     {
       accessorKey: 'number',
-      header: 'Nomor Invoice',
+      header: bi('Nomor Invoice', 'Invoice Number'),
       cell: ({ row }) => (
         <div>
           <p className="font-mono text-xs font-semibold">{row.original.number}</p>
@@ -221,33 +225,33 @@ export default function SalesInvoicesPage(): ReactNode {
     },
     {
       accessorKey: 'date',
-      header: 'Tanggal / JT',
+      header: bi('Tanggal / JT', 'Date / Due'),
       cell: ({ row }) => (
         <div className="text-xs">
           <p>{formatDate(row.original.date)}</p>
-          <p className="text-fg-muted">JT: {formatDate(row.original.dueDate)}</p>
+          <p className="text-fg-muted">{bi('JT', 'Due')}: {formatDate(row.original.dueDate)}</p>
         </div>
       ),
     },
     {
       accessorKey: 'customer.name',
-      header: 'Customer',
+      header: t('common.customer'),
     },
     {
       accessorKey: 'grandTotal',
-      header: 'Grand Total',
+      header: t('common.grandTotal'),
       meta: { align: 'right' },
       cell: ({ row }) => <span className="font-mono font-medium">{formatCurrency(row.original.grandTotal)}</span>,
     },
     {
       accessorKey: 'outstanding',
-      header: 'Sisa Piutang',
+      header: bi('Sisa Piutang', 'Outstanding'),
       meta: { align: 'right' },
       cell: ({ row }) => <span className="font-mono">{formatCurrency(row.original.outstanding)}</span>,
     },
     {
       id: 'status',
-      header: 'Status',
+      header: t('common.status'),
       cell: ({ row }) => (
         <div className="flex flex-wrap gap-1">
           <DocStatusBadge status={row.original.status} />
@@ -257,19 +261,19 @@ export default function SalesInvoicesPage(): ReactNode {
     },
     {
       id: 'actions',
-      header: 'Aksi',
+      header: t('common.actions'),
       meta: { align: 'right' },
       cell: ({ row }) => {
         const doc = row.original;
         return (
           <div className="flex items-center justify-end gap-1">
-            <Button size="icon" variant="ghost" title="Detail" onClick={() => setViewing(doc)}>
+            <Button size="icon" variant="ghost" title={t('common.detail')} onClick={() => setViewing(doc)}>
               <Eye className="h-4 w-4" />
             </Button>
             <Link
               to={`/sales/invoices/${doc.id}/print`}
               className="inline-flex h-8 w-8 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
-              title="Cetak Invoice PDF"
+              title={bi('Cetak Invoice PDF', 'Print Invoice PDF')}
             >
               <Printer className="h-4 w-4" />
             </Link>
@@ -278,7 +282,7 @@ export default function SalesInvoicesPage(): ReactNode {
                 <Button
                   size="icon"
                   variant="ghost"
-                  title="Input Nomor Faktur Pajak"
+                  title={bi('Input Nomor Faktur Pajak', 'Enter Tax Invoice No.')}
                   onClick={() => {
                     setTaxModal(doc);
                     setTaxInvoiceNo(doc.taxInvoiceNo ?? '');
@@ -291,17 +295,17 @@ export default function SalesInvoicesPage(): ReactNode {
             )}
             {doc.status === 'DRAFT' && (
               <PermissionGate permission="sales.invoice">
-                <Button size="icon" variant="ghost" title="Posting" onClick={() => setConfirmAction({ doc, action: 'post' })}>
+                <Button size="icon" variant="ghost" title={t('common.post')} onClick={() => setConfirmAction({ doc, action: 'post' })}>
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 </Button>
-                <Button size="icon" variant="ghost" title="Hapus" onClick={() => setConfirmAction({ doc, action: 'delete' })}>
+                <Button size="icon" variant="ghost" title={t('common.delete')} onClick={() => setConfirmAction({ doc, action: 'delete' })}>
                   <Trash2 className="h-4 w-4 text-destructive" />
                 </Button>
               </PermissionGate>
             )}
             {(doc.status === 'DRAFT' || doc.status === 'POSTED') && (
               <PermissionGate permission="sales.invoice">
-                <Button size="icon" variant="ghost" title="Batalkan" onClick={() => setConfirmAction({ doc, action: 'cancel' })}>
+                <Button size="icon" variant="ghost" title={t('common.cancel')} onClick={() => setConfirmAction({ doc, action: 'cancel' })}>
                   <X className="h-4 w-4 text-fg-muted" />
                 </Button>
               </PermissionGate>
@@ -342,26 +346,26 @@ export default function SalesInvoicesPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari nomor invoice atau customer..."
+        searchPlaceholder={bi('Cari nomor invoice atau customer...', 'Search invoice number or customer...')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
-        <Select aria-label="Filter status" className="w-40" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
-          <option value="">Semua Status</option>
-          <option value="DRAFT">Draft</option>
-          <option value="POSTED">Diposting</option>
-          <option value="CANCELLED">Dibatalkan</option>
+        <Select aria-label={bi('Filter status', 'Filter status')} className="w-40" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
+          <option value="">{bi('Semua Status', 'All Statuses')}</option>
+          <option value="DRAFT">{t('status.DRAFT')}</option>
+          <option value="POSTED">{t('status.POSTED')}</option>
+          <option value="CANCELLED">{t('status.CANCELLED')}</option>
         </Select>
-        <Select aria-label="Filter pembayaran" className="w-44" value={paymentFilter} onChange={(e) => lp.setParam('paymentStatus', e.target.value)}>
-          <option value="">Semua Pembayaran</option>
-          <option value="UNPAID">Belum Dibayar</option>
-          <option value="PARTIAL">Dibayar Sebagian</option>
-          <option value="PAID">Lunas</option>
+        <Select aria-label={bi('Filter pembayaran', 'Filter payment status')} className="w-44" value={paymentFilter} onChange={(e) => lp.setParam('paymentStatus', e.target.value)}>
+          <option value="">{bi('Semua Pembayaran', 'All Payments')}</option>
+          <option value="UNPAID">{bi('Belum Dibayar', 'Unpaid')}</option>
+          <option value="PARTIAL">{bi('Dibayar Sebagian', 'Partially Paid')}</option>
+          <option value="PAID">{bi('Lunas', 'Paid')}</option>
         </Select>
       </DataTableToolbar>
 
       <DataTable
-        label="Tabel Invoice Penjualan"
+        label={bi('Tabel Invoice Penjualan', 'Sales invoices table')}
         columns={columns}
         data={listQuery.data?.items ?? []}
         meta={listQuery.data?.meta}
@@ -369,16 +373,16 @@ export default function SalesInvoicesPage(): ReactNode {
         onPageChange={lp.setPage}
         hasActiveFilter={lp.hasActiveFilter}
         onResetFilter={lp.resetAll}
-        emptyTitle="Belum ada invoice penjualan"
-        emptyDescription="Buat invoice dari Surat Jalan yang telah diposting."
+        emptyTitle={bi('Belum ada invoice penjualan', 'No sales invoices yet')}
+        emptyDescription={bi('Buat invoice dari Surat Jalan yang telah diposting.', 'Create an invoice from a posted Delivery Order.')}
       />
 
-      <ModalDialog open={createOpen} onClose={() => setCreateOpen(false)} title="Buat Invoice Penjualan" size="lg">
+      <ModalDialog open={createOpen} onClose={() => setCreateOpen(false)} title={t('sales.inv.add')} size="lg">
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
-            <FormField id="inv-do" label="Pilih Surat Jalan (Posted)" required>
+            <FormField id="inv-do" label={bi('Pilih Surat Jalan (Posted)', 'Select Delivery Order (Posted)')} required>
               <Select id="inv-do" value={selectedDoId} onChange={(e) => handleSelectDo(e.target.value)}>
-                <option value="">— Pilih Surat Jalan —</option>
+                <option value="">{bi('— Pilih Surat Jalan —', '— Select Delivery Order —')}</option>
                 {(postedDosQuery.data?.items ?? []).map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.number} (SO: {d.salesOrder.number})
@@ -386,10 +390,10 @@ export default function SalesInvoicesPage(): ReactNode {
                 ))}
               </Select>
             </FormField>
-            <FormField id="inv-date" label="Tanggal Invoice" required>
+            <FormField id="inv-date" label={bi('Tanggal Invoice', 'Invoice Date')} required>
               <Input id="inv-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </FormField>
-            <FormField id="inv-hdisc" label="Diskon Header (Rp)">
+            <FormField id="inv-hdisc" label={bi('Diskon Header (Rp)', 'Header Discount (Rp)')}>
               <Input id="inv-hdisc" value={headerDiscountAmount} onChange={(e) => setHeaderDiscountAmount(e.target.value)} />
             </FormField>
           </div>
@@ -398,9 +402,9 @@ export default function SalesInvoicesPage(): ReactNode {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-border text-fg-muted">
-                  <th className="py-1.5">Produk</th>
-                  <th className="py-1.5 text-right">Sisa DO</th>
-                  <th className="py-1.5 text-right w-32">Qty Faktur</th>
+                  <th className="py-1.5">{t('common.product')}</th>
+                  <th className="py-1.5 text-right">{bi('Sisa DO', 'DO Remaining')}</th>
+                  <th className="py-1.5 text-right w-32">{bi('Qty Faktur', 'Invoice Qty')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -424,49 +428,49 @@ export default function SalesInvoicesPage(): ReactNode {
 
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button
               disabled={!salesOrderId || draftLines.every((l) => Number(l.qty) <= 0)}
               loading={createMutation.isPending}
               onClick={() => createMutation.mutate()}
             >
-              Simpan Draft Invoice
+              {bi('Simpan Draft Invoice', 'Save Invoice Draft')}
             </Button>
           </div>
         </div>
       </ModalDialog>
 
-      <ModalDialog open={Boolean(taxModal)} onClose={() => setTaxModal(null)} title={`Faktur Pajak ${taxModal?.number ?? ''}`} size="sm">
+      <ModalDialog open={Boolean(taxModal)} onClose={() => setTaxModal(null)} title={`${bi('Faktur Pajak', 'Tax Invoice')} ${taxModal?.number ?? ''}`} size="sm">
         <div className="space-y-4">
-          <FormField id="fp-no" label="Nomor Seri Faktur Pajak (13–20 digit angka)" required>
+          <FormField id="fp-no" label={bi('Nomor Seri Faktur Pajak (13–20 digit angka)', 'Tax Invoice Serial Number (13–20 digits)')} required>
             <Input id="fp-no" placeholder="0100002600000001" value={taxInvoiceNo} onChange={(e) => setTaxInvoiceNo(e.target.value)} />
           </FormField>
-          <FormField id="fp-date" label="Tanggal Faktur Pajak" required>
+          <FormField id="fp-date" label={bi('Tanggal Faktur Pajak', 'Tax Invoice Date')} required>
             <Input id="fp-date" type="date" value={taxInvoiceDate} onChange={(e) => setTaxInvoiceDate(e.target.value)} />
           </FormField>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setTaxModal(null)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button disabled={!taxInvoiceNo.trim()} loading={taxMutation.isPending} onClick={() => taxMutation.mutate()}>
-              Simpan Faktur Pajak
+              {bi('Simpan Faktur Pajak', 'Save Tax Invoice')}
             </Button>
           </div>
         </div>
       </ModalDialog>
 
-      <ModalDialog open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing ? `Detail ${viewing.number}` : ''} size="lg">
+      <ModalDialog open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing ? `${t('common.detail')} ${viewing.number}` : ''} size="lg">
         {viewing && (
           <div className="space-y-4 text-sm">
             <div className="grid grid-cols-2 gap-3 rounded-md bg-surface-subtle p-3">
               <div>
-                <p className="text-xs text-fg-muted">Customer</p>
+                <p className="text-xs text-fg-muted">{t('common.customer')}</p>
                 <p className="font-medium">{viewing.customer.name}</p>
                 <p className="text-xs text-fg-muted">SO: {viewing.salesOrder.number}</p>
               </div>
               <div>
-                <p className="text-xs text-fg-muted">Status</p>
+                <p className="text-xs text-fg-muted">{t('common.status')}</p>
                 <div className="mt-1 flex gap-1.5">
                   <DocStatusBadge status={viewing.status} />
                   <PaymentStatusBadge status={viewing.paymentStatus} />
@@ -476,10 +480,10 @@ export default function SalesInvoicesPage(): ReactNode {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-border text-fg-muted">
-                  <th className="py-2">Produk</th>
+                  <th className="py-2">{t('common.product')}</th>
                   <th className="py-2 text-right">Qty</th>
-                  <th className="py-2 text-right">Harga</th>
-                  <th className="py-2 text-right">Total</th>
+                  <th className="py-2 text-right">{bi('Harga', 'Price')}</th>
+                  <th className="py-2 text-right">{t('common.total')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -498,9 +502,9 @@ export default function SalesInvoicesPage(): ReactNode {
             <div className="flex items-center justify-between pt-2">
               <Link to={`/sales/invoices/${viewing.id}/print`} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
                 <Printer className="h-4 w-4" />
-                Cetak Invoice A4
+                {bi('Cetak Invoice A4', 'Print Invoice A4')}
               </Link>
-              <span className="font-mono text-base font-semibold">Total: {formatCurrency(viewing.grandTotal)}</span>
+              <span className="font-mono text-base font-semibold">{t('common.total')}: {formatCurrency(viewing.grandTotal)}</span>
             </div>
           </div>
         )}
@@ -512,13 +516,13 @@ export default function SalesInvoicesPage(): ReactNode {
         onConfirm={() => confirmAction && actionMutation.mutate(confirmAction)}
         loading={actionMutation.isPending}
         destructive={confirmAction?.action !== 'post'}
-        confirmLabel={confirmAction ? { post: 'Posting', cancel: 'Batalkan', delete: 'Hapus' }[confirmAction.action] : 'Ya'}
+        confirmLabel={confirmAction ? { post: t('common.post'), cancel: t('common.cancel'), delete: t('common.delete') }[confirmAction.action] : t('common.yes')}
         title={
           confirmAction
-            ? `${{ post: 'Posting', cancel: 'Batalkan', delete: 'Hapus' }[confirmAction.action]} ${confirmAction.doc.number}?`
+            ? `${{ post: t('common.post'), cancel: t('common.cancel'), delete: t('common.delete') }[confirmAction.action]} ${confirmAction.doc.number}?`
             : ''
         }
-        description="Posting invoice akan membukukan Piutang Usaha, Pendapatan Penjualan, dan PPN Keluaran."
+        description={bi('Posting invoice akan membukukan Piutang Usaha, Pendapatan Penjualan, dan PPN Keluaran.', 'Posting invoice will book Accounts Receivable, Sales Revenue, and Output VAT.')}
       />
     </div>
   );
