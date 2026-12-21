@@ -3,6 +3,7 @@ import request from 'supertest';
 import type { Customer, PrismaClient, Supplier } from '../../src/generated/prisma/client';
 import { Prisma } from '../../src/generated/prisma/client';
 import type { PurchaseOrderView } from '../../src/modules/purchasing/purchase-orders/purchase-orders.service';
+import type { SalesOrderView } from '../../src/modules/sales/sales-orders/sales-orders.service';
 import type { Session } from './auth-session';
 import { testTag } from './master-fixtures';
 
@@ -79,4 +80,22 @@ export async function approvedPurchaseOrder(
     .set({ Authorization: `Bearer ${sessions.manager.token}` })
     .expect(200);
   return approved.body.data as PurchaseOrderView;
+}
+
+export async function confirmedSalesOrder(
+  app: INestApplication,
+  salesSession: Session,
+  body: Record<string, unknown>,
+): Promise<SalesOrderView> {
+  const http = request(app.getHttpServer());
+  const created = await http
+    .post('/api/v1/sales-orders')
+    .set({ Authorization: `Bearer ${salesSession.token}` })
+    .send(body)
+    .expect(201);
+  const confirmed = await http
+    .post(`/api/v1/sales-orders/${created.body.data.id}/confirm`)
+    .set({ Authorization: `Bearer ${salesSession.token}` })
+    .expect(200);
+  return confirmed.body.data as SalesOrderView;
 }

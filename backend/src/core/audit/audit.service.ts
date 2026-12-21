@@ -10,6 +10,7 @@ export type AuditAction =
   | 'APPROVE'
   | 'REJECT'
   | 'CANCEL'
+  | 'CONFIRM'
   | 'POST'
   | 'LOGIN'
   | 'LOGIN_FAILED'

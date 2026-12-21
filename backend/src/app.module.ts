@@ -12,6 +12,7 @@ import { AccountingModule } from './modules/accounting/accounting.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { MasterDataModule } from './modules/master-data/master-data.module';
 import { PurchasingModule } from './modules/purchasing/purchasing.module';
+import { SalesModule } from './modules/sales/sales.module';
 import { UsersModule } from './core/users/users.module';
 import { RequestContextModule } from './core/request-context/request-context.module';
 
@@ -21,7 +22,7 @@ import { RequestContextModule } from './core/request-context/request-context.mod
       throttlers: [{ name: 'default', ttl: 60_000, limit: 100 }],
       errorMessage: 'Terlalu banyak permintaan, coba lagi nanti',
     }),
-    AppConfigModule, PrismaModule, RequestContextModule, AuditModule, NumberingModule, AuthModule, UsersModule, SettingsModule, HealthModule, MasterDataModule, InventoryModule, AccountingModule, PurchasingModule],
+    AppConfigModule, PrismaModule, RequestContextModule, AuditModule, NumberingModule, AuthModule, UsersModule, SettingsModule, HealthModule, MasterDataModule, InventoryModule, AccountingModule, PurchasingModule, SalesModule],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
