@@ -1,5 +1,9 @@
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
 import type { Customer, PrismaClient, Supplier } from '../../src/generated/prisma/client';
 import { Prisma } from '../../src/generated/prisma/client';
+import type { PurchaseOrderView } from '../../src/modules/purchasing/purchase-orders/purchase-orders.service';
+import type { Session } from './auth-session';
 import { testTag } from './master-fixtures';
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -51,4 +55,28 @@ export async function ppnTaxRateId(db: Db): Promise<string> {
   });
   if (!rate) throw new Error('Tarif pajak seed PPN12_DPP1112 tidak ditemukan');
   return rate.id;
+}
+
+export async function approvedPurchaseOrder(
+  app: INestApplication,
+  sessions: { purchasing: Session; manager: Session },
+  body: Record<string, unknown>,
+): Promise<PurchaseOrderView> {
+  const http = request(app.getHttpServer());
+  const created = await http
+    .post('/api/v1/purchase-orders')
+    .set({ Authorization: `Bearer ${sessions.purchasing.token}` })
+    .send(body)
+    .expect(201);
+  const id = created.body.data.id as string;
+  const sub = await http
+    .post(`/api/v1/purchase-orders/${id}/submit`)
+    .set({ Authorization: `Bearer ${sessions.purchasing.token}` })
+    .expect(200);
+  if (sub.body.data.status === 'APPROVED') return sub.body.data as PurchaseOrderView;
+  const approved = await http
+    .post(`/api/v1/purchase-orders/${id}/approve`)
+    .set({ Authorization: `Bearer ${sessions.manager.token}` })
+    .expect(200);
+  return approved.body.data as PurchaseOrderView;
 }
