@@ -1,0 +1,18 @@
+# Rahasia
+.env
+.env.*
+!.env.example
+
+# Dependensi & build
+node_modules/
+dist/
+build/
+coverage/
+
+# Log & OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Upload runtime (logo dll.)
+backend/storage/
