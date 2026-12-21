@@ -8,6 +8,7 @@ import { DashboardPage } from '@/features/dashboard/pages/dashboard-page';
 
 const CategoriesPage = lazy(() => import('@/features/master-data/categories/pages/categories-page'));
 const UomsPage = lazy(() => import('@/features/master-data/uoms/pages/uoms-page'));
+const PartnerCategoriesPage = lazy(() => import('@/features/master-data/partner-categories/pages/partner-categories-page'));
 const WarehousesPage = lazy(() => import('@/features/master-data/warehouses/pages/warehouses-page'));
 const TaxRatesPage = lazy(() => import('@/features/master-data/tax-rates/pages/tax-rates-page'));
 const ProductsPage = lazy(() => import('@/features/master-data/products/pages/products-page'));
@@ -81,6 +82,16 @@ const router = createBrowserRouter([
               <PermissionRoute permission="master.read">
                 <Lazy>
                   <CategoriesPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: '/master/partner-categories',
+            element: (
+              <PermissionRoute permission="master.read">
+                <Lazy>
+                  <PartnerCategoriesPage />
                 </Lazy>
               </PermissionRoute>
             ),
