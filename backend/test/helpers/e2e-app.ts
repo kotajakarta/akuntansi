@@ -34,12 +34,11 @@ function randomClientIp(req: Request, _res: Response, next: NextFunction): void 
 }
 
 export async function createE2eApp(options: E2eAppOptions = {}): Promise<INestApplication> {
-  let builder = Test.createTestingModule({ imports: [AppModule], controllers: options.extraControllers ?? [] });
-  if (options.configOverrides) {
-    builder = builder
-      .overrideProvider(AppConfig)
-      .useFactory({ factory: overriddenConfig(options.configOverrides), inject: [ConfigService] });
-  }
+  // Test berjalan "di balik proxy" (TRUST_PROXY=1) agar IP acak dari randomClientIp terpakai.
+  const overrides: Partial<AppEnv> = { TRUST_PROXY: 1, ...options.configOverrides };
+  const builder = Test.createTestingModule({ imports: [AppModule], controllers: options.extraControllers ?? [] })
+    .overrideProvider(AppConfig)
+    .useFactory({ factory: overriddenConfig(overrides), inject: [ConfigService] });
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication(APP_CREATE_OPTIONS);
   app.use(randomClientIp);

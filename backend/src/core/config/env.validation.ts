@@ -10,6 +10,8 @@ export type AppEnv = {
   CORS_ORIGINS: string[];
   COOKIE_SECURE: boolean;
   SWAGGER_ENABLED: boolean;
+  /** Jumlah reverse proxy tepercaya di depan API (0 = akses langsung, X-Forwarded-For diabaikan). */
+  TRUST_PROXY: number;
 };
 
 const NODE_ENVS: readonly NodeEnv[] = ['development', 'production', 'test'];
@@ -81,6 +83,7 @@ export function validateEnv(raw: Record<string, unknown>): AppEnv {
     CORS_ORIGINS: corsOrigins,
     COOKIE_SECURE: cookieSecure,
     SWAGGER_ENABLED: bool(raw, 'SWAGGER_ENABLED', !isProduction, errors),
+    TRUST_PROXY: int(raw, 'TRUST_PROXY', 0, 0, 5, errors),
   };
 
   if (errors.length > 0) {

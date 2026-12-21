@@ -22,7 +22,8 @@
     "rootDir": ".",
     "strictPropertyInitialization": false,
     "sourceMap": true,
-    "resolvePackageJsonExports": true
+    "resolvePackageJsonExports": true,
+    "isolatedModules": true
   },
   "include": [
     "src/**/*.ts",

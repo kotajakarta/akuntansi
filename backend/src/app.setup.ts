@@ -33,7 +33,7 @@ function helmetExceptSwagger(swaggerEnabled: boolean): RequestHandler {
  */
 export function configureApp(app: INestApplication, config: AppConfig): void {
   const expressApp = app as NestExpressApplication;
-  expressApp.set('trust proxy', 1);
+  expressApp.set('trust proxy', config.get('TRUST_PROXY'));
   expressApp.disable('x-powered-by');
   expressApp.useBodyParser('json', { limit: BODY_LIMIT });
   expressApp.useBodyParser('urlencoded', { limit: BODY_LIMIT, extended: false });

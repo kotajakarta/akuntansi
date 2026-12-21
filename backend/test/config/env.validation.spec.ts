@@ -12,6 +12,7 @@ describe('validateEnv', () => {
       COOKIE_SECURE: true,
       SWAGGER_ENABLED: true,
       CORS_ORIGINS: [],
+      TRUST_PROXY: 0,
     });
   });
 
@@ -46,5 +47,11 @@ describe('validateEnv', () => {
     expect(env.CORS_ORIGINS).toEqual(['https://a.co', 'https://b.co']);
     expect(env.PORT).toBe(4000);
     expect(env.COOKIE_SECURE).toBe(false);
+  });
+
+  it('TRUST_PROXY menerima jumlah hop 0..5 dan menolak selain itu', () => {
+    expect(validateEnv({ ...base, TRUST_PROXY: '1' }).TRUST_PROXY).toBe(1);
+    expect(() => validateEnv({ ...base, TRUST_PROXY: 'true' })).toThrow(/TRUST_PROXY/);
+    expect(() => validateEnv({ ...base, TRUST_PROXY: '9' })).toThrow(/TRUST_PROXY/);
   });
 });

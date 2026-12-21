@@ -67,6 +67,26 @@ describe('hardening HTTP', () => {
   });
 });
 
+describe('TRUST_PROXY=0 (akses langsung tanpa proxy)', () => {
+  it('X-Forwarded-For palsu tidak bisa dipakai menghindari rate limit login', async () => {
+    const app = await createE2eApp({ configOverrides: { TRUST_PROXY: 0 } });
+    try {
+      const statuses: number[] = [];
+      for (let i = 0; i < 6; i += 1) {
+        const res = await request(app.getHttpServer())
+          .post('/api/v1/auth/login')
+          .set('X-Forwarded-For', `198.51.100.${i + 1}`)
+          .send({ username: 'tidak-ada-user', password: 'salah-sekali-123' });
+        statuses.push(res.status);
+      }
+      expect(statuses.slice(0, 5)).toEqual([401, 401, 401, 401, 401]);
+      expect(statuses[5]).toBe(429);
+    } finally {
+      await app.close();
+    }
+  });
+});
+
 describe('Swagger dimatikan', () => {
   it('404 saat SWAGGER_ENABLED=false', async () => {
     const app = await createE2eApp({ configOverrides: { SWAGGER_ENABLED: false } });
