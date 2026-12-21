@@ -1,0 +1,243 @@
+import { useState, type ReactNode } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ColumnDef } from '@tanstack/react-table';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
+import { z } from 'zod';
+import { DataTable } from '@/components/data-table/data-table';
+import { DataTableToolbar, useListParams } from '@/components/data-table/data-table-toolbar';
+import { PageHeader } from '@/components/layout/page-header';
+import { ActiveBadge, FormField, PermissionGate } from '@/components/shared/shared';
+import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Checkbox, Input, Select } from '@/components/ui/input';
+import { ModalDialog } from '@/components/ui/modal-dialog';
+import { ApiError, apiDelete, apiList, apiPatch, apiPost } from '@/lib/api-client';
+
+export type CategoryItem = {
+  id: string;
+  code: string;
+  name: string;
+  parentId: string | null;
+  parent?: { id: string; code: string; name: string } | null;
+  isActive: boolean;
+};
+
+const categorySchema = z.object({
+  code: z.string().trim().min(1, 'Kode wajib diisi').max(30),
+  name: z.string().trim().min(1, 'Nama wajib diisi').max(100),
+  parentId: z.string().optional(),
+  isActive: z.boolean(),
+});
+
+type CategoryForm = z.infer<typeof categorySchema>;
+
+export default function CategoriesPage(): ReactNode {
+  const lp = useListParams({ sortBy: 'code', sortOrder: 'asc' });
+  const qc = useQueryClient();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<CategoryItem | null>(null);
+  const [deleting, setDeleting] = useState<CategoryItem | null>(null);
+
+  const isActiveFilter = lp.get('isActive');
+
+  const listQuery = useQuery({
+    queryKey: ['categories', 'list', lp.page, lp.limit, lp.search, lp.sortBy, lp.sortOrder, isActiveFilter],
+    queryFn: ({ signal }) =>
+      apiList<CategoryItem>(
+        '/categories',
+        {
+          page: lp.page,
+          limit: lp.limit,
+          search: lp.search || undefined,
+          sortBy: lp.sortBy || 'code',
+          sortOrder: lp.sortOrder,
+          isActive: isActiveFilter === 'true' ? true : isActiveFilter === 'false' ? false : undefined,
+        },
+        signal,
+      ),
+  });
+
+  const allParents = useQuery({
+    queryKey: ['categories', 'options'],
+    queryFn: () => apiList<CategoryItem>('/categories', { limit: 100, isActive: true }),
+    staleTime: 60_000,
+  });
+
+  const form = useForm<CategoryForm>({
+    resolver: zodResolver(categorySchema),
+    defaultValues: { code: '', name: '', parentId: '', isActive: true },
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async (values: CategoryForm) => {
+      const payload = {
+        code: values.code.trim().toUpperCase(),
+        name: values.name.trim(),
+        parentId: values.parentId ? values.parentId : null,
+        isActive: values.isActive,
+      };
+      if (editing) return apiPatch<CategoryItem>(`/categories/${editing.id}`, payload);
+      return apiPost<CategoryItem>('/categories', payload);
+    },
+    onSuccess: () => {
+      toast.success(editing ? 'Kategori diperbarui' : 'Kategori ditambahkan');
+      void qc.invalidateQueries({ queryKey: ['categories'] });
+      setModalOpen(false);
+      setEditing(null);
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menyimpan kategori'),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiDelete(`/categories/${id}`),
+    onSuccess: () => {
+      toast.success('Kategori dihapus');
+      void qc.invalidateQueries({ queryKey: ['categories'] });
+      setDeleting(null);
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menghapus kategori'),
+  });
+
+  const openCreate = (): void => {
+    setEditing(null);
+    form.reset({ code: '', name: '', parentId: '', isActive: true });
+    setModalOpen(true);
+  };
+
+  const openEdit = (item: CategoryItem): void => {
+    setEditing(item);
+    form.reset({ code: item.code, name: item.name, parentId: item.parentId ?? '', isActive: item.isActive });
+    setModalOpen(true);
+  };
+
+  const columns: ColumnDef<CategoryItem, unknown>[] = [
+    { accessorKey: 'code', header: 'Kode', meta: { sortKey: 'code' }, cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.code}</span> },
+    { accessorKey: 'name', header: 'Nama Kategori', meta: { sortKey: 'name' } },
+    { id: 'parent', header: 'Induk', cell: ({ row }) => <span className="text-fg-muted">{row.original.parent?.name ?? '-'}</span> },
+    { id: 'status', header: 'Status', cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
+    {
+      id: 'actions',
+      header: '',
+      meta: { align: 'right' },
+      cell: ({ row }) => (
+        <PermissionGate permission="master.manage">
+          <div className="inline-flex items-center gap-1">
+            <Button variant="ghost" size="icon" onClick={() => openEdit(row.original)} aria-label={`Edit ${row.original.name}`} className="h-8 w-8">
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={() => setDeleting(row.original)} aria-label={`Hapus ${row.original.name}`} className="h-8 w-8 text-destructive hover:text-destructive">
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+          </div>
+        </PermissionGate>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Kategori Produk"
+        description="Kelola kategori dan struktur induk produk."
+        actions={
+          <PermissionGate permission="master.manage">
+            <Button onClick={openCreate}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Tambah Kategori
+            </Button>
+          </PermissionGate>
+        }
+      />
+
+      <DataTableToolbar
+        searchValue={lp.search}
+        onSearchChange={(v) => lp.setParam('search', v)}
+        searchPlaceholder="Cari kode atau nama kategori..."
+        hasActiveFilter={lp.hasActiveFilter}
+        onReset={lp.resetAll}
+      >
+        <Select
+          aria-label="Filter status"
+          value={isActiveFilter}
+          onChange={(e) => lp.setParam('isActive', e.target.value)}
+          className="w-36"
+        >
+          <option value="">Semua Status</option>
+          <option value="true">Aktif</option>
+          <option value="false">Nonaktif</option>
+        </Select>
+      </DataTableToolbar>
+
+      <DataTable
+        columns={columns}
+        data={listQuery.data?.items ?? []}
+        label="Daftar Kategori"
+        isLoading={listQuery.isLoading}
+        error={listQuery.error}
+        onRetry={() => void listQuery.refetch()}
+        meta={listQuery.data?.meta}
+        onPageChange={lp.setPage}
+        sortBy={lp.sortBy}
+        sortOrder={lp.sortOrder}
+        onSortChange={lp.toggleSort}
+        hasActiveFilter={lp.hasActiveFilter}
+        onResetFilter={lp.resetAll}
+        emptyTitle="Belum ada kategori"
+        emptyDescription="Tambahkan kategori pertama untuk mengelompokkan produk."
+      />
+
+      <ModalDialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editing ? 'Edit Kategori' : 'Tambah Kategori'}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setModalOpen(false)}>
+              Batal
+            </Button>
+            <Button type="submit" form="category-form" loading={saveMutation.isPending}>
+              Simpan
+            </Button>
+          </>
+        }
+      >
+        <form id="category-form" onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-4">
+          <FormField id="cat-code" label="Kode" required error={form.formState.errors.code?.message} hint="Huruf besar, angka, titik, strip, atau garis bawah.">
+            <Input id="cat-code" placeholder="ELEKTRONIK" {...form.register('code')} />
+          </FormField>
+          <FormField id="cat-name" label="Nama Kategori" required error={form.formState.errors.name?.message}>
+            <Input id="cat-name" placeholder="Elektronik" {...form.register('name')} />
+          </FormField>
+          <FormField id="cat-parent" label="Kategori Induk">
+            <Select id="cat-parent" {...form.register('parentId')}>
+              <option value="">— Tanpa Induk —</option>
+              {(allParents.data?.items ?? [])
+                .filter((p) => p.id !== editing?.id)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.code} — {p.name}
+                  </option>
+                ))}
+            </Select>
+          </FormField>
+          <label className="flex items-center gap-2 text-sm text-fg">
+            <Checkbox {...form.register('isActive')} />
+            Aktif
+          </label>
+        </form>
+      </ModalDialog>
+
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
+        title="Hapus Kategori?"
+        description={`Kategori "${deleting?.name ?? ''}" akan dinonaktifkan dari daftar aktif.`}
+        loading={deleteMutation.isPending}
+      />
+    </div>
+  );
+}
