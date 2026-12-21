@@ -51,3 +51,51 @@ export function terbilangRupiah(value: string | number): string {
   const wholeText = whole === 0 ? 'Nol' : spellInt(whole);
   return sen > 0 ? `${wholeText} Rupiah ${spellInt(sen)} Sen` : `${wholeText} Rupiah`;
 }
+
+const EN_ONES = [
+  '',
+  'One',
+  'Two',
+  'Three',
+  'Four',
+  'Five',
+  'Six',
+  'Seven',
+  'Eight',
+  'Nine',
+  'Ten',
+  'Eleven',
+  'Twelve',
+  'Thirteen',
+  'Fourteen',
+  'Fifteen',
+  'Sixteen',
+  'Seventeen',
+  'Eighteen',
+  'Nineteen',
+];
+const EN_TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+function spellEn(n: number): string {
+  if (n < 20) return EN_ONES[n] ?? '';
+  if (n < 100) return `${EN_TENS[Math.floor(n / 10)] ?? ''}${n % 10 ? ` ${EN_ONES[n % 10] ?? ''}` : ''}`;
+  if (n < 1_000) return `${EN_ONES[Math.floor(n / 100)] ?? ''} Hundred${n % 100 ? ` ${spellEn(n % 100)}` : ''}`;
+  if (n < 1_000_000) return `${spellEn(Math.floor(n / 1_000))} Thousand${n % 1_000 ? ` ${spellEn(n % 1_000)}` : ''}`;
+  if (n < 1_000_000_000) return `${spellEn(Math.floor(n / 1_000_000))} Million${n % 1_000_000 ? ` ${spellEn(n % 1_000_000)}` : ''}`;
+  if (n < 1_000_000_000_000) {
+    return `${spellEn(Math.floor(n / 1_000_000_000))} Billion${n % 1_000_000_000 ? ` ${spellEn(n % 1_000_000_000)}` : ''}`;
+  }
+  return `${spellEn(Math.floor(n / 1_000_000_000_000))} Trillion${n % 1_000_000_000_000 ? ` ${spellEn(n % 1_000_000_000_000)}` : ''}`;
+}
+
+export function terbilangRupiahEn(value: string | number): string {
+  const num = Math.round(typeof value === 'number' ? value : Number(value));
+  if (!Number.isFinite(num) || num < 0) return '-';
+  if (num === 0) return 'Zero Indonesian Rupiah';
+  const words = spellEn(num).replace(/\s+/g, ' ').trim();
+  return `${words} Indonesian Rupiah`;
+}
+
+export function terbilangRupiahLocalized(value: string | number, locale: 'id' | 'en'): string {
+  return locale === 'en' ? terbilangRupiahEn(value) : terbilangRupiah(value);
+}
