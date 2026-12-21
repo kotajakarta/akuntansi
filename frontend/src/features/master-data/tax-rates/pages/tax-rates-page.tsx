@@ -92,11 +92,11 @@ export default function TaxRatesPage(): ReactNode {
         validTo: v.validTo?.trim() ? v.validTo.trim() : undefined,
       }),
     onSuccess: () => {
-      toast.success('Tarif pajak ditambahkan');
+      toast.success(bi('Tarif pajak ditambahkan', 'Tax rate added'));
       void qc.invalidateQueries({ queryKey: ['tax-rates'] });
       setCreateOpen(false);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal membuat tarif pajak'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal membuat tarif pajak', 'Failed to create tax rate')),
   });
 
   const editMutation = useMutation({
@@ -107,16 +107,16 @@ export default function TaxRatesPage(): ReactNode {
         isActive: v.isActive,
       }),
     onSuccess: () => {
-      toast.success('Tarif pajak diperbarui');
+      toast.success(bi('Tarif pajak diperbarui', 'Tax rate updated'));
       void qc.invalidateQueries({ queryKey: ['tax-rates'] });
       setEditing(null);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal memperbarui tarif pajak'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal memperbarui tarif pajak', 'Failed to update tax rate')),
   });
 
   const columns: ColumnDef<TaxRateItem, unknown>[] = [
     { accessorKey: 'code', header: 'Kode', meta: { sortKey: 'code' }, cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.code}</span> },
-    { accessorKey: 'name', header: 'Nama Tarif', meta: { sortKey: 'name' } },
+    { accessorKey: 'name', header: bi('Nama Tarif', 'Rate Name'), meta: { sortKey: 'name' } },
     { id: 'rate', header: bi('Tarif', 'Rate'), meta: { align: 'right' }, cell: ({ row }) => `${row.original.ratePercent}%` },
     { id: 'dpp', header: bi('Faktor DPP', 'DPP Factor'), meta: { align: 'right' }, cell: ({ row }) => `${row.original.dppNumerator}/${row.original.dppDenominator}` },
     {

@@ -126,7 +126,7 @@ export function ProductUomsDialog({
       }}
       title={`${bi('Multi-Satuan', 'Multi-UOM')}: ${activeProduct?.name ?? ''}`}
       description={bi(
-        `Satuan dasar: ${activeProduct?.baseUom.code ?? '-'}. Faktor konversi bersifat tetap setelah dibuat.`,
+        bi(`Satuan dasar: ${activeProduct?.baseUom.code ?? '-'}. Faktor konversi bersifat tetap setelah dibuat.`, `Base unit: ${activeProduct?.baseUom.code ?? '-'}. Conversion factor is immutable once created.`),
         `Base unit: ${activeProduct?.baseUom.code ?? '-'}. Conversion factor is fixed once created.`,
       )}
       size="lg"

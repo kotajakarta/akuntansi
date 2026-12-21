@@ -52,26 +52,26 @@ export default function UomsPage(): ReactNode {
       return editing ? apiPatch<UomItem>(`/uoms/${editing.id}`, payload) : apiPost<UomItem>('/uoms', payload);
     },
     onSuccess: () => {
-      toast.success(editing ? 'Satuan diperbarui' : 'Satuan ditambahkan');
+      toast.success(editing ? bi('Satuan diperbarui', 'Unit updated') : bi('Satuan ditambahkan', 'Unit added'));
       void qc.invalidateQueries({ queryKey: ['uoms'] });
       setModalOpen(false);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menyimpan satuan'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menyimpan satuan', 'Failed to save unit')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiDelete(`/uoms/${id}`),
     onSuccess: () => {
-      toast.success('Satuan dihapus');
+      toast.success(bi('Satuan dihapus', 'Unit deleted'));
       void qc.invalidateQueries({ queryKey: ['uoms'] });
       setDeleting(null);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menghapus satuan'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menghapus satuan', 'Failed to delete unit')),
   });
 
   const columns: ColumnDef<UomItem, unknown>[] = [
     { accessorKey: 'code', header: 'Kode', meta: { sortKey: 'code' }, cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.code}</span> },
-    { accessorKey: 'name', header: 'Nama Satuan', meta: { sortKey: 'name' } },
+    { accessorKey: 'name', header: bi('Nama Satuan', 'Unit Name'), meta: { sortKey: 'name' } },
     {
       id: 'actions',
       header: '',
@@ -190,7 +190,7 @@ export default function UomsPage(): ReactNode {
         onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
         title={bi('Hapus Satuan?', 'Delete Unit?')}
         description={bi(
-          `Satuan "${deleting?.code ?? ''}" akan dihapus jika tidak dipakai oleh produk aktif.`,
+          bi(`Satuan "${deleting?.code ?? ''}" akan dihapus jika tidak dipakai oleh produk aktif.`, `Unit "${deleting?.code ?? ''}" will be deleted if not used by active products.`),
           `Unit "${deleting?.code ?? ''}" will be deleted if unused by active products.`,
         )}
         loading={deleteMutation.isPending}

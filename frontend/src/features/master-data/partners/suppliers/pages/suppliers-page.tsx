@@ -100,7 +100,7 @@ export default function SuppliersPage(): ReactNode {
       void qc.invalidateQueries({ queryKey: ['suppliers'] });
       setModalOpen(false);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menyimpan supplier'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menyimpan supplier', 'Failed to save supplier')),
   });
 
   const deleteMutation = useMutation({
@@ -110,14 +110,14 @@ export default function SuppliersPage(): ReactNode {
       void qc.invalidateQueries({ queryKey: ['suppliers'] });
       setDeleting(null);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menghapus supplier'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menghapus supplier', 'Failed to delete supplier')),
   });
 
   const columns: ColumnDef<SupplierItem, unknown>[] = [
     { accessorKey: 'code', header: 'Kode', meta: { sortKey: 'code' }, cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.code}</span> },
     {
       accessorKey: 'name',
-      header: 'Nama Supplier',
+      header: bi('Nama Supplier', 'Supplier Name'),
       meta: { sortKey: 'name' },
       cell: ({ row }) => (
         <div>

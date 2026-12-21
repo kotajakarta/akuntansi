@@ -118,7 +118,7 @@ export default function CustomersPage(): ReactNode {
       void qc.invalidateQueries({ queryKey: ['customers'] });
       setModalOpen(false);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menyimpan customer'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menyimpan customer', 'Failed to save customer')),
   });
 
   const termsMutation = useMutation({
@@ -133,7 +133,7 @@ export default function CustomersPage(): ReactNode {
       void qc.invalidateQueries({ queryKey: ['customers'] });
       setTermsTarget(null);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal memperbarui termin'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal memperbarui termin', 'Failed to update terms')),
   });
 
   const deleteMutation = useMutation({
@@ -143,14 +143,14 @@ export default function CustomersPage(): ReactNode {
       void qc.invalidateQueries({ queryKey: ['customers'] });
       setDeleting(null);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menghapus customer'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menghapus customer', 'Failed to delete customer')),
   });
 
   const columns: ColumnDef<CustomerItem, unknown>[] = [
     { accessorKey: 'code', header: 'Kode', meta: { sortKey: 'code' }, cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.code}</span> },
     {
       accessorKey: 'name',
-      header: 'Nama Customer',
+      header: bi('Nama Customer', 'Customer Name'),
       meta: { sortKey: 'name' },
       cell: ({ row }) => (
         <div>

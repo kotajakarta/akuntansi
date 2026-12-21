@@ -496,8 +496,8 @@ export default function InventoryBalancesPage(): ReactNode {
             onPageChange={lp.setPage}
             hasActiveFilter={lp.hasActiveFilter}
             onResetFilter={lp.resetAll}
-            emptyTitle="Semua stok aman"
-            emptyDescription="Tidak ada produk yang berada di bawah batas stok minimum."
+            emptyTitle={bi('Semua stok aman', 'All stock levels are healthy')}
+            emptyDescription={bi('Tidak ada produk yang berada di bawah batas stok minimum.', 'No products are below minimum stock level.')}
           />
         </div>
       )}

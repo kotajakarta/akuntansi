@@ -125,21 +125,21 @@ export default function ProductsPage(): ReactNode {
       });
     },
     onSuccess: () => {
-      toast.success(editing ? 'Produk diperbarui' : 'Produk ditambahkan');
+      toast.success(editing ? bi('Produk diperbarui', 'Product updated') : bi('Produk ditambahkan', 'Product added'));
       void qc.invalidateQueries({ queryKey: ['products'] });
       setModalOpen(false);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menyimpan produk'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menyimpan produk', 'Failed to save product')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiDelete(`/products/${id}`),
     onSuccess: () => {
-      toast.success('Produk dihapus');
+      toast.success(bi('Produk dihapus', 'Product deleted'));
       void qc.invalidateQueries({ queryKey: ['products'] });
       setDeleting(null);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menghapus produk'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menghapus produk', 'Failed to delete product')),
   });
 
   const openCreate = (): void => {
@@ -246,7 +246,7 @@ export default function ProductsPage(): ReactNode {
               size="icon"
               onClick={() => setUomsTarget(row.original)}
               aria-label={`Atur satuan ${row.original.name}`}
-              title="Multi-Satuan"
+              title={bi('Multi-Satuan', 'Multi-UOM')}
               className="h-8 w-8"
             >
               <Layers className="h-3.5 w-3.5" aria-hidden="true" />
@@ -315,7 +315,7 @@ export default function ProductsPage(): ReactNode {
       <DataTable
         columns={columns}
         data={listQuery.data?.items ?? []}
-        label="Daftar Produk"
+        label={bi('Daftar Produk', 'Products list')}
         isLoading={listQuery.isLoading}
         error={listQuery.error}
         onRetry={() => void listQuery.refetch()}
@@ -433,7 +433,7 @@ export default function ProductsPage(): ReactNode {
         onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
         title={bi('Hapus Produk?', 'Delete Product?')}
         description={bi(
-          `Produk "${deleting?.name ?? ''}" hanya dapat dihapus jika seluruh saldo stoknya nol.`,
+          bi(`Produk "${deleting?.name ?? ''}" hanya dapat dihapus jika seluruh saldo stoknya nol.`, `Product "${deleting?.name ?? ''}" can only be deleted if all its stock balances are zero.`),
           `Product "${deleting?.name ?? ''}" can only be deleted if all stock balances are zero.`,
         )}
         loading={deleteMutation.isPending}

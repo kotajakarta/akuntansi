@@ -86,22 +86,22 @@ export default function CategoriesPage(): ReactNode {
       return apiPost<CategoryItem>('/categories', payload);
     },
     onSuccess: () => {
-      toast.success(editing ? 'Kategori diperbarui' : 'Kategori ditambahkan');
+      toast.success(editing ? bi('Kategori diperbarui', 'Category updated') : bi('Kategori ditambahkan', 'Category added'));
       void qc.invalidateQueries({ queryKey: ['categories'] });
       setModalOpen(false);
       setEditing(null);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menyimpan kategori'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menyimpan kategori', 'Failed to save category')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiDelete(`/categories/${id}`),
     onSuccess: () => {
-      toast.success('Kategori dihapus');
+      toast.success(bi('Kategori dihapus', 'Category deleted'));
       void qc.invalidateQueries({ queryKey: ['categories'] });
       setDeleting(null);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menghapus kategori'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menghapus kategori', 'Failed to delete category')),
   });
 
   const openCreate = (): void => {
@@ -190,7 +190,7 @@ export default function CategoriesPage(): ReactNode {
       <DataTable
         columns={columns}
         data={listQuery.data?.items ?? []}
-        label="Daftar Kategori"
+        label={bi('Daftar Kategori', 'Categories list')}
         isLoading={listQuery.isLoading}
         error={listQuery.error}
         onRetry={() => void listQuery.refetch()}
@@ -264,7 +264,7 @@ export default function CategoriesPage(): ReactNode {
         onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
         title={bi('Hapus Kategori?', 'Delete Category?')}
         description={bi(
-          `Kategori "${deleting?.name ?? ''}" akan dinonaktifkan dari daftar aktif.`,
+          bi(`Kategori "${deleting?.name ?? ''}" akan dinonaktifkan dari daftar aktif.`, `Category "${deleting?.name ?? ''}" will be deactivated from the active list.`),
           `Category "${deleting?.name ?? ''}" will be deactivated from active list.`,
         )}
         loading={deleteMutation.isPending}

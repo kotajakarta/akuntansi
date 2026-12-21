@@ -89,7 +89,7 @@ export default function PriceListsPage(): ReactNode {
       void qc.invalidateQueries({ queryKey: ['price-lists'] });
       setModalOpen(false);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menyimpan daftar harga'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menyimpan daftar harga', 'Failed to save price list')),
   });
 
   const deleteMutation = useMutation({
@@ -99,7 +99,7 @@ export default function PriceListsPage(): ReactNode {
       void qc.invalidateQueries({ queryKey: ['price-lists'] });
       setDeleting(null);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menghapus daftar harga'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menghapus daftar harga', 'Failed to delete price list')),
   });
 
   const columns: ColumnDef<PriceListItem, unknown>[] = [
@@ -125,7 +125,7 @@ export default function PriceListsPage(): ReactNode {
             size="icon"
             onClick={() => setItemsTarget(row.original)}
             aria-label={`Kelola item ${row.original.name}`}
-            title="Item Harga"
+            title={bi('Item Harga', 'Price Items')}
             className="h-8 w-8"
           >
             <ListTree className="h-3.5 w-3.5" aria-hidden="true" />

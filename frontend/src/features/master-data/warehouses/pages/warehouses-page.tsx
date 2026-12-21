@@ -85,21 +85,21 @@ export default function WarehousesPage(): ReactNode {
         : apiPost<WarehouseItem>('/warehouses', payload);
     },
     onSuccess: () => {
-      toast.success(editing ? 'Gudang diperbarui' : 'Gudang ditambahkan');
+      toast.success(editing ? bi('Gudang diperbarui', 'Warehouse updated') : bi('Gudang ditambahkan', 'Warehouse added'));
       void qc.invalidateQueries({ queryKey: ['warehouses'] });
       setModalOpen(false);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menyimpan gudang'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menyimpan gudang', 'Failed to save warehouse')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiDelete(`/warehouses/${id}`),
     onSuccess: () => {
-      toast.success('Gudang dihapus');
+      toast.success(bi('Gudang dihapus', 'Warehouse deleted'));
       void qc.invalidateQueries({ queryKey: ['warehouses'] });
       setDeleting(null);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menghapus gudang'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menghapus gudang', 'Failed to delete warehouse')),
   });
 
   const columns: ColumnDef<WarehouseItem, unknown>[] = [
@@ -259,7 +259,7 @@ export default function WarehousesPage(): ReactNode {
         onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
         title={bi('Hapus Gudang?', 'Delete Warehouse?')}
         description={bi(
-          `Gudang "${deleting?.name ?? ''}" hanya dapat dihapus jika tidak memiliki saldo stok.`,
+          bi(`Gudang "${deleting?.name ?? ''}" hanya dapat dihapus jika tidak memiliki saldo stok.`, `Warehouse "${deleting?.name ?? ''}" can only be deleted if it has no stock balance.`),
           `Warehouse "${deleting?.name ?? ''}" can only be deleted if it has no stock balance.`,
         )}
         loading={deleteMutation.isPending}
