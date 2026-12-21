@@ -4,6 +4,8 @@ const base = {
   preset: 'ts-jest',
   testEnvironment: 'node',
   rootDir: '.',
+  // Client Prisma hasil generate memakai import relatif berakhiran .js
+  moduleNameMapper: { '^(\\.{1,2}/.*)\\.js$': '$1' },
 } as const;
 
 const config: Config = {
