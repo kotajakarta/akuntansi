@@ -147,3 +147,23 @@ dialog::backdrop {
     scroll-behavior: auto !important;
   }
 }
+
+@media print {
+  aside,
+  header,
+  .print-hidden {
+    display: none !important;
+  }
+  body,
+  main {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}

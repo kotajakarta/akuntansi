@@ -170,3 +170,34 @@ export function apiPatch<T>(path: string, body?: unknown): Promise<ApiResponse<T
 export function apiDelete<T = null>(path: string): Promise<ApiResponse<T>> {
   return apiRequest<T>(path, { method: 'DELETE' });
 }
+
+/** Mengunduh file CSV/Excel terautentikasi melalui Bearer token dengan retry refresh 401. */
+export async function apiDownloadCsv(
+  path: string,
+  filename: string,
+  query?: RequestOptions['query'],
+): Promise<void> {
+  const url = buildUrl(path, query);
+  const run = (token: string | null): Promise<Response> => {
+    const headers = new Headers({ Accept: 'text/csv' });
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    return fetch(url, { method: 'GET', credentials: 'include', headers });
+  };
+
+  let res = await run(useAuthStore.getState().accessToken);
+  if (res.status === 401) {
+    const nextToken = await refreshAccessToken();
+    if (nextToken) res = await run(nextToken);
+  }
+  if (!res.ok) throw await parseError(res);
+
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(objectUrl);
+}
