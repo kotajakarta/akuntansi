@@ -15,6 +15,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Checkbox, Input, Select } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ApiError, apiDelete, apiGet, apiList, apiPatch, apiPost } from '@/lib/api-client';
+import { useT } from '@/lib/i18n/translations';
 
 export interface CashBankAccountItem {
   id: string;
@@ -45,6 +46,7 @@ const cashBankSchema = z.object({
 type CashBankForm = z.infer<typeof cashBankSchema>;
 
 export default function CashBankPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortOrder: 'asc' });
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -176,13 +178,13 @@ export default function CashBankPage(): ReactNode {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Akun Kas & Bank"
-        description="Kelola rekening kas dan bank yang terhubung langsung dengan Chart of Accounts (COA)."
+        title={t('fin.cb.title')}
+        description={t('fin.cb.desc')}
         actions={
           <PermissionGate permission="finance.cashbank">
             <Button onClick={openCreate}>
               <Plus className="h-4 w-4" />
-              Tambah Kas/Bank
+              {t('fin.cb.add')}
             </Button>
           </PermissionGate>
         }

@@ -8,6 +8,7 @@ import { DataTableToolbar, useListParams } from '@/components/data-table/data-ta
 import { PageHeader } from '@/components/layout/page-header';
 import { DocStatusBadge } from '@/components/shared/doc-status-badge';
 import { FormField, PermissionGate } from '@/components/shared/shared';
+import { TranslatedText, TranslateInputButton } from '@/components/shared/translated-text';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input, Select } from '@/components/ui/input';
@@ -15,6 +16,7 @@ import { ModalDialog } from '@/components/ui/modal-dialog';
 import { Badge } from '@/components/ui/primitives';
 import { ApiError, apiDelete, apiList, apiPost } from '@/lib/api-client';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 import type { SalesInvoiceItem } from './sales-invoices-page';
 
 interface SalesReturnItem {
@@ -58,6 +60,7 @@ function todayIso(): string {
 }
 
 export default function SalesReturnsPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const statusFilter = lp.get('status');
@@ -242,13 +245,13 @@ export default function SalesReturnsPage(): ReactNode {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Retur Penjualan"
-        description="Proses pengembalian barang customer dengan klasifikasi kondisi Baik (GOOD) atau Rusak (DAMAGED)."
+        title={t('sales.ret.title')}
+        description={t('sales.ret.desc')}
         actions={
           <PermissionGate permission="sales.return">
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
-              Buat Retur
+              {t('sales.ret.add')}
             </Button>
           </PermissionGate>
         }
@@ -298,8 +301,11 @@ export default function SalesReturnsPage(): ReactNode {
             <FormField id="ret-date" label="Tanggal Retur" required>
               <Input id="ret-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </FormField>
-            <FormField id="ret-reason" label="Alasan Retur" required>
-              <Input id="ret-reason" placeholder="Barang rusak / salah kirim" value={reason} onChange={(e) => setReason(e.target.value)} />
+            <FormField id="ret-reason" label={t('common.reason')} required>
+              <div className="flex items-center gap-2">
+                <Input id="ret-reason" placeholder="Barang rusak / salah kirim" value={reason} onChange={(e) => setReason(e.target.value)} />
+                <TranslateInputButton value={reason} onTranslated={setReason} />
+              </div>
             </FormField>
           </div>
 
@@ -392,8 +398,8 @@ export default function SalesReturnsPage(): ReactNode {
                 <p className="font-mono text-xs text-fg-muted">{viewing.salesInvoice.number}</p>
               </div>
               <div>
-                <p className="text-xs text-fg-muted">Alasan & Status</p>
-                <p>{viewing.reason}</p>
+                <p className="text-xs text-fg-muted">{t('common.reason')} & {t('common.status')}</p>
+                <p><TranslatedText text={viewing.reason} /></p>
                 <DocStatusBadge status={viewing.status} />
               </div>
             </div>

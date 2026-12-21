@@ -14,6 +14,7 @@ import { Input, Select } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ApiError, apiDelete, apiDownloadCsv, apiList, apiPost } from '@/lib/api-client';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 import type { GoodsReceiptItem } from './goods-receipts-page';
 
 export interface SupplierBillItem {
@@ -54,6 +55,7 @@ function todayIso(): string {
 }
 
 export default function SupplierBillsPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const statusFilter = lp.get('status');
@@ -263,18 +265,18 @@ export default function SupplierBillsPage(): ReactNode {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Tagihan Supplier (AP)"
-        description="Catat faktur pembelian dari GRN yang sudah diposting untuk membukukan hutang usaha."
+        title={t('purch.bills.title')}
+        description={t('purch.bills.desc')}
         actions={
           <div className="flex items-center gap-2">
             <Button variant="secondary" onClick={handleExport} loading={exporting}>
               <Download className="h-4 w-4" />
-              Export CSV
+              {t('common.exportCsv')}
             </Button>
             <PermissionGate permission="purchasing.bill">
               <Button onClick={() => setCreateOpen(true)}>
                 <Plus className="h-4 w-4" />
-                Buat Tagihan
+                {t('purch.bills.add')}
               </Button>
             </PermissionGate>
           </div>

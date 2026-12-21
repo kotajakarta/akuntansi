@@ -15,6 +15,7 @@ import { Input, Select } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ApiError, apiDelete, apiDownloadCsv, apiList, apiPatch, apiPost } from '@/lib/api-client';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 import type { DeliveryOrderItem } from './delivery-orders-page';
 
 export interface SalesInvoiceLineView {
@@ -65,6 +66,7 @@ function todayIso(): string {
 }
 
 export default function SalesInvoicesPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const statusFilter = lp.get('status');
@@ -313,24 +315,24 @@ export default function SalesInvoicesPage(): ReactNode {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Invoice Penjualan (AR)"
-        description="Terbitkan faktur penjualan dari Surat Jalan, cetak PDF dengan Terbilang, dan export Coretax."
+        title={t('sales.inv.title')}
+        description={t('sales.inv.desc')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" onClick={() => handleExport('sales')} loading={exporting === 'sales'}>
               <Download className="h-4 w-4" />
-              CSV Penjualan
+              {t('common.exportCsv')}
             </Button>
             <PermissionGate permission="finance.read">
               <Button variant="outline" onClick={() => handleExport('coretax')} loading={exporting === 'coretax'}>
                 <Download className="h-4 w-4" />
-                Export Coretax
+                Coretax CSV
               </Button>
             </PermissionGate>
             <PermissionGate permission="sales.invoice">
               <Button onClick={() => setCreateOpen(true)}>
                 <Plus className="h-4 w-4" />
-                Buat Invoice
+                {t('sales.inv.add')}
               </Button>
             </PermissionGate>
           </div>

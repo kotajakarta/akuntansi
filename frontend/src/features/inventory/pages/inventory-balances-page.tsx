@@ -11,6 +11,8 @@ import { Checkbox, Input, Select } from '@/components/ui/input';
 import { Badge, Card } from '@/components/ui/primitives';
 import { ApiError, apiDownloadCsv, apiList } from '@/lib/api-client';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
+import { TranslatedText } from '@/components/shared/translated-text';
 
 interface BalanceItem {
   id: string;
@@ -69,6 +71,7 @@ const MOVEMENT_BADGE: Record<string, 'success' | 'destructive' | 'info' | 'warni
 };
 
 export default function InventoryBalancesPage(): ReactNode {
+  const { t } = useT();
   const [tab, setTab] = useState<TabKey>('balances');
   const [exporting, setExporting] = useState(false);
 
@@ -168,17 +171,21 @@ export default function InventoryBalancesPage(): ReactNode {
     },
     {
       accessorKey: 'product.name',
-      header: 'Produk',
+      header: t('common.product'),
       cell: ({ row }) => (
         <div>
-          <p className="font-medium text-text-primary">{row.original.product.name}</p>
-          <p className="text-xs text-text-muted">Satuan: {row.original.product.baseUom.code}</p>
+          <p className="font-medium text-text-primary">
+            <TranslatedText text={row.original.product.name} />
+          </p>
+          <p className="text-xs text-text-muted">
+            {t('common.unit')}: {row.original.product.baseUom.code}
+          </p>
         </div>
       ),
     },
     {
       accessorKey: 'warehouse.name',
-      header: 'Gudang',
+      header: t('common.warehouse'),
       cell: ({ row }) => (
         <span className="text-sm">
           {row.original.warehouse.code} — {row.original.warehouse.name}
@@ -187,31 +194,31 @@ export default function InventoryBalancesPage(): ReactNode {
     },
     {
       accessorKey: 'qtyOnHand',
-      header: 'Fisik',
+      header: t('inv.balances.onHand'),
       meta: { align: 'right' },
       cell: ({ row }) => <span className="font-mono">{formatNumber(row.original.qtyOnHand)}</span>,
     },
     {
       accessorKey: 'qtyReserved',
-      header: 'Dipesan',
+      header: t('inv.balances.reserved'),
       meta: { align: 'right' },
       cell: ({ row }) => <span className="font-mono text-text-muted">{formatNumber(row.original.qtyReserved)}</span>,
     },
     {
       accessorKey: 'qtyAvailable',
-      header: 'Tersedia',
+      header: t('inv.balances.available'),
       meta: { align: 'right' },
       cell: ({ row }) => <span className="font-mono font-semibold text-text-primary">{formatNumber(row.original.qtyAvailable)}</span>,
     },
     {
       id: 'avgCost',
-      header: 'HPP Rata-rata',
+      header: t('inv.balances.avgCost'),
       meta: { align: 'right' },
       cell: ({ row }) => <span className="font-mono">{formatCurrency(row.original.product.avgCost)}</span>,
     },
     {
       id: 'valuation',
-      header: 'Valuasi',
+      header: t('inv.balances.valuation'),
       meta: { align: 'right' },
       cell: ({ row }) => {
         const val = Number(row.original.qtyOnHand) * Number(row.original.product.avgCost);
@@ -331,12 +338,12 @@ export default function InventoryBalancesPage(): ReactNode {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Saldo & Kartu Stok"
-        description="Pantau posisi persediaan per gudang, riwayat mutasi, dan peringatan stok minimum."
+        title={t('inv.balances.title')}
+        description={t('inv.balances.desc')}
         actions={
           <Button variant="secondary" onClick={handleExportCsv} loading={exporting}>
             <Download className="h-4 w-4" />
-            Export CSV Stok
+            {t('common.exportCsv')}
           </Button>
         }
       />
@@ -344,15 +351,15 @@ export default function InventoryBalancesPage(): ReactNode {
       <div className="flex flex-wrap gap-2 border-b border-border pb-3">
         <Button variant={tab === 'balances' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('balances')}>
           <Package className="h-4 w-4" />
-          Saldo Stok
+          {t('inv.balances.tabBalances')}
         </Button>
         <Button variant={tab === 'movements' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('movements')}>
           <History className="h-4 w-4" />
-          Kartu Stok
+          {t('inv.balances.tabMovements')}
         </Button>
         <Button variant={tab === 'low-stock' ? 'primary' : 'ghost'} size="sm" onClick={() => setTab('low-stock')}>
           <AlertTriangle className="h-4 w-4" />
-          Stok Minimum
+          {t('inv.balances.tabLowStock')}
         </Button>
       </div>
 

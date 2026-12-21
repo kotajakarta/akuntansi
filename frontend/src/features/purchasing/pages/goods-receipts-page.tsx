@@ -14,6 +14,7 @@ import { Input, Select, Textarea } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ApiError, apiDelete, apiList, apiPost } from '@/lib/api-client';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 import type { PurchaseOrderItem } from './purchase-orders-page';
 
 export interface GoodsReceiptLineView {
@@ -55,6 +56,7 @@ function todayIso(): string {
 }
 
 export default function GoodsReceiptsPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const statusFilter = lp.get('status');
@@ -239,13 +241,13 @@ export default function GoodsReceiptsPage(): ReactNode {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Penerimaan Barang (GRN)"
-        description="Terima barang dari PO yang disetujui untuk menambah saldo stok dan menjurnal GRNI."
+        title={t('purch.grn.title')}
+        description={t('purch.grn.desc')}
         actions={
           <PermissionGate permission="purchasing.receive">
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
-              Buat GRN
+              {t('purch.grn.add')}
             </Button>
           </PermissionGate>
         }

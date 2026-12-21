@@ -18,6 +18,7 @@ import { Input, Select, Textarea } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ApiError, apiDelete, apiList, apiPost } from '@/lib/api-client';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 import { sumLinesPreview } from '@/lib/line-calc';
 
 export interface PurchaseOrderLineView {
@@ -104,6 +105,7 @@ function todayIso(): string {
 }
 
 export default function PurchaseOrdersPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const statusFilter = lp.get('status');
@@ -361,13 +363,13 @@ export default function PurchaseOrdersPage(): ReactNode {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Purchase Order (PO)"
-        description="Buat dan kelola pesanan pembelian ke supplier dengan alur persetujuan dan cetak PDF."
+        title={t('purch.po.title')}
+        description={t('purch.po.desc')}
         actions={
           <PermissionGate permission="purchasing.manage">
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
-              Buat PO
+              {t('purch.po.add')}
             </Button>
           </PermissionGate>
         }

@@ -17,6 +17,7 @@ import { Input, Select, Textarea } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ApiError, apiDelete, apiList, apiPost } from '@/lib/api-client';
 import { formatDate, formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 
 interface TransferLine {
   id: string;
@@ -84,6 +85,7 @@ function todayIso(): string {
 }
 
 export default function StockTransfersPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const statusFilter = lp.get('status');
@@ -271,13 +273,13 @@ export default function StockTransfersPage(): ReactNode {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Transfer Antar Gudang"
-        description="Pindahkan persediaan antar gudang dengan pelacakan status pengiriman (In-Transit)."
+        title={t('inv.transfers.title')}
+        description={t('inv.transfers.desc')}
         actions={
           <PermissionGate permission="inventory.transfer">
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
-              Buat Transfer
+              {t('inv.transfers.add')}
             </Button>
           </PermissionGate>
         }

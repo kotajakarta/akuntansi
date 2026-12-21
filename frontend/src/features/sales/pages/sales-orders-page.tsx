@@ -17,6 +17,7 @@ import { Input, Select, Textarea } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ApiError, apiDelete, apiGet, apiList, apiPost } from '@/lib/api-client';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 import { sumLinesPreview } from '@/lib/line-calc';
 
 export interface SalesOrderLineView {
@@ -98,6 +99,7 @@ function todayIso(): string {
 }
 
 export default function SalesOrdersPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const statusFilter = lp.get('status');
@@ -355,13 +357,13 @@ export default function SalesOrdersPage(): ReactNode {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Sales Order (SO)"
-        description="Buat pesanan penjualan dengan resolusi harga otomatis berdasarkan price list customer."
+        title={t('sales.so.title')}
+        description={t('sales.so.desc')}
         actions={
           <PermissionGate permission="sales.manage">
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
-              Buat SO
+              {t('sales.so.add')}
             </Button>
           </PermissionGate>
         }

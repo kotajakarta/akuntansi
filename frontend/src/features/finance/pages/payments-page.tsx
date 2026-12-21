@@ -15,6 +15,7 @@ import { ModalDialog } from '@/components/ui/modal-dialog';
 import { Badge } from '@/components/ui/primitives';
 import { ApiError, apiDelete, apiList, apiPost } from '@/lib/api-client';
 import { formatCurrency, formatDate } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 import type { SupplierBillItem } from '@/features/purchasing/pages/supplier-bills-page';
 import type { SalesInvoiceItem } from '@/features/sales/pages/sales-invoices-page';
 import type { CashBankAccountItem } from './cash-bank-page';
@@ -56,6 +57,7 @@ function todayIso(): string {
 }
 
 export default function PaymentsPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const directionFilter = lp.get('direction');
@@ -210,12 +212,12 @@ export default function PaymentsPage(): ReactNode {
       header: 'Arah',
       cell: ({ row }) =>
         row.original.direction === 'IN' ? (
-          <Badge variant="success">
-            <ArrowDownLeft className="h-3 w-3" /> Terima (AR)
+          <Badge variant="success" dot>
+            <ArrowDownLeft className="h-3 w-3" /> {t('fin.pay.in')}
           </Badge>
         ) : (
-          <Badge variant="warning">
-            <ArrowUpRight className="h-3 w-3" /> Bayar (AP)
+          <Badge variant="warning" dot>
+            <ArrowUpRight className="h-3 w-3" /> {t('fin.pay.out')}
           </Badge>
         ),
     },
@@ -282,13 +284,13 @@ export default function PaymentsPage(): ReactNode {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Pembayaran Hutang & Piutang"
-        description="Catat penerimaan pelunasan piutang (AR) dan pembayaran hutang supplier (AP) dengan alokasi multi-dokumen."
+        title={t('fin.pay.title')}
+        description={t('fin.pay.desc')}
         actions={
           <PermissionGate permission="finance.payment">
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
-              Buat Pembayaran
+              {t('fin.pay.add')}
             </Button>
           </PermissionGate>
         }

@@ -15,6 +15,7 @@ import { Input, Select } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ApiError, apiDelete, apiList, apiPost } from '@/lib/api-client';
 import { formatDate, formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 import type { SalesOrderItem } from './sales-orders-page';
 
 export interface DeliveryOrderLineView {
@@ -54,6 +55,7 @@ function todayIso(): string {
 }
 
 export default function DeliveryOrdersPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const statusFilter = lp.get('status');
@@ -245,13 +247,13 @@ export default function DeliveryOrdersPage(): ReactNode {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Surat Jalan (Delivery Order)"
-        description="Kirim barang berdasarkan Sales Order yang dikonfirmasi dan cetak Surat Jalan A4."
+        title={t('sales.do.title')}
+        description={t('sales.do.desc')}
         actions={
           <PermissionGate permission="sales.deliver">
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
-              Buat Surat Jalan
+              {t('sales.do.add')}
             </Button>
           </PermissionGate>
         }

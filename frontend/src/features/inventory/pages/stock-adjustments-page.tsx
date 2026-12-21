@@ -11,12 +11,14 @@ import { DataTableToolbar, useListParams } from '@/components/data-table/data-ta
 import { PageHeader } from '@/components/layout/page-header';
 import { DocStatusBadge } from '@/components/shared/doc-status-badge';
 import { FormField, PermissionGate } from '@/components/shared/shared';
+import { TranslatedText, TranslateInputButton } from '@/components/shared/translated-text';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input, Select, Textarea } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ApiError, apiDelete, apiList, apiPost } from '@/lib/api-client';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 
 interface AdjustmentLine {
   id: string;
@@ -75,6 +77,7 @@ function todayIso(): string {
 }
 
 export default function StockAdjustmentsPage(): ReactNode {
+  const { t } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const statusFilter = lp.get('status');
@@ -210,8 +213,12 @@ export default function StockAdjustmentsPage(): ReactNode {
     },
     {
       accessorKey: 'reason',
-      header: 'Alasan',
-      cell: ({ row }) => <span className="line-clamp-1 max-w-xs">{row.original.reason}</span>,
+      header: t('common.reason'),
+      cell: ({ row }) => (
+        <span className="line-clamp-1 max-w-xs">
+          <TranslatedText text={row.original.reason} />
+        </span>
+      ),
     },
     {
       id: 'lineCount',
@@ -271,13 +278,13 @@ export default function StockAdjustmentsPage(): ReactNode {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Stock Opname & Penyesuaian"
-        description="Catat hasil perhitungan fisik gudang dan ajukan persetujuan penyesuaian saldo stok."
+        title={t('inv.adjustments.title')}
+        description={t('inv.adjustments.desc')}
         actions={
           <PermissionGate permission="inventory.adjust">
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
-              Buat Stock Opname
+              {t('inv.adjustments.add')}
             </Button>
           </PermissionGate>
         }
@@ -339,8 +346,14 @@ export default function StockAdjustmentsPage(): ReactNode {
               <Input id="adj-date" type="date" {...form.register('date')} />
             </FormField>
           </div>
-          <FormField id="adj-reason" label="Alasan Penyesuaian" required error={form.formState.errors.reason?.message}>
-            <Input id="adj-reason" placeholder="Contoh: Stock opname bulanan gudang utama" {...form.register('reason')} />
+          <FormField id="adj-reason" label={t('common.reason')} required error={form.formState.errors.reason?.message}>
+            <div className="flex items-center gap-2">
+              <Input id="adj-reason" placeholder="Contoh: Stock opname bulanan gudang utama" {...form.register('reason')} />
+              <TranslateInputButton
+                value={form.watch('reason')}
+                onTranslated={(val) => form.setValue('reason', val, { shouldDirty: true })}
+              />
+            </div>
           </FormField>
           <FormField id="adj-notes" label="Catatan" error={form.formState.errors.notes?.message}>
             <Textarea id="adj-notes" rows={2} {...form.register('notes')} />
