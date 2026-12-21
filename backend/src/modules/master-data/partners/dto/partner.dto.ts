@@ -67,6 +67,8 @@ export class PartnerBaseDto {
   @IsOptional() @Matches(/^\d{22}$/, { message: 'NITKU harus 22 digit angka' }) nitku?: string;
   @IsOptional() @IsBoolean() isPkp?: boolean;
   @IsOptional() @IsBoolean() isActive?: boolean;
+  /** Kategori partner bertipe sesuai (CUSTOMER/SUPPLIER); null melepas kategori. */
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() partnerCategoryId?: string | null;
 }
 
 export class CreateSupplierDto extends PartnerBaseDto {
@@ -88,4 +90,5 @@ export class ListPartnersQuery extends PaginationQueryDto {
   @IsOptional() @IsIn(['code', 'name', 'createdAt']) sortBy: 'code' | 'name' | 'createdAt' = 'code';
   @IsOptional() @IsIn(['asc', 'desc']) override sortOrder: 'asc' | 'desc' = 'asc';
   @IsOptional() @QueryBoolean() @IsBoolean() isActive?: boolean;
+  @IsOptional() @IsUUID() partnerCategoryId?: string;
 }

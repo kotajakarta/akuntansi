@@ -17,6 +17,7 @@ describe('supplier & customer', () => {
   const suppliers: string[] = [];
   const customers: string[] = [];
   const priceLists: string[] = [];
+  const partnerCategories: string[] = [];
   const auth = (s: Session) => ({ Authorization: `Bearer ${s.token}` });
   const http = () => request(app.getHttpServer());
 
@@ -40,7 +41,7 @@ describe('supplier & customer', () => {
   });
 
   afterAll(async () => {
-    await softDeleteTagged(prisma, { suppliers, customers, priceLists });
+    await softDeleteTagged(prisma, { suppliers, customers, priceLists, partnerCategories });
     await deleteTestUsers(prisma, users);
     await app.close();
     await prisma.$disconnect();
@@ -116,5 +117,58 @@ describe('supplier & customer', () => {
     expect((list.body.data as { id: string }[]).map((x) => x.id)).toEqual([s.id]);
     await http().delete(`/api/v1/suppliers/${s.id}`).set(auth(purchasing)).expect(200);
     await http().get(`/api/v1/suppliers/${s.id}`).set(auth(purchasing)).expect(404);
+  });
+
+  describe('kategori partner', () => {
+    const newCategory = async (type: 'CUSTOMER' | 'SUPPLIER', isActive = true): Promise<string> => {
+      const pc = await prisma.partnerCategory.create({ data: { type, code: testTag(), name: `Kategori ${type}`, isActive } });
+      partnerCategories.push(pc.id);
+      return pc.id;
+    };
+
+    it('customer dengan kategori CUSTOMER → 201 dan response berisi partnerCategory', async () => {
+      const catId = await newCategory('CUSTOMER');
+      const res = await postCustomer({ partnerCategoryId: catId });
+      expect(res.status).toBe(201);
+      const detail = await http().get(`/api/v1/customers/${res.body.data.id}`).set(auth(sales)).expect(200);
+      expect(detail.body.data.partnerCategory).toMatchObject({ id: catId, name: 'Kategori CUSTOMER' });
+    });
+
+    it('customer dengan kategori SUPPLIER → 422; supplier dengan kategori CUSTOMER → 422', async () => {
+      expect((await postCustomer({ partnerCategoryId: await newCategory('SUPPLIER') })).status).toBe(422);
+      expect((await postSupplier({ partnerCategoryId: await newCategory('CUSTOMER') })).status).toBe(422);
+      expect((await postSupplier({ partnerCategoryId: await newCategory('SUPPLIER') })).status).toBe(201);
+    });
+
+    it('kategori dinonaktifkan: PATCH name tetap 200 dan kategori melekat; partner baru → 422', async () => {
+      const catId = await newCategory('CUSTOMER');
+      const c = (await postCustomer({ partnerCategoryId: catId })).body.data;
+      await prisma.partnerCategory.update({ where: { id: catId }, data: { isActive: false } });
+      const res = await http()
+        .patch(`/api/v1/customers/${c.id}`)
+        .set(auth(sales))
+        .send({ name: 'Nama Baru', partnerCategoryId: catId })
+        .expect(200);
+      expect(res.body.data.partnerCategoryId).toBe(catId);
+      expect((await postCustomer({ partnerCategoryId: catId })).status).toBe(422);
+    });
+
+    it('PATCH partnerCategoryId null melepas kategori', async () => {
+      const c = (await postCustomer({ partnerCategoryId: await newCategory('CUSTOMER') })).body.data;
+      const res = await http().patch(`/api/v1/customers/${c.id}`).set(auth(sales)).send({ partnerCategoryId: null }).expect(200);
+      expect(res.body.data.partnerCategoryId).toBeNull();
+    });
+
+    it('GET /customers?partnerCategoryId hanya customer berkategori itu; UUID tidak valid → 400', async () => {
+      const catId = await newCategory('CUSTOMER');
+      const withCat = (await postCustomer({ partnerCategoryId: catId })).body.data;
+      await postCustomer({});
+      const list = await http().get('/api/v1/customers').query({ partnerCategoryId: catId }).set(auth(sales)).expect(200);
+      const items = list.body.data as { id: string; partnerCategory: { id: string } | null }[];
+      expect(items.map((x) => x.id)).toEqual([withCat.id]);
+      expect(items[0]?.partnerCategory?.id).toBe(catId);
+      await http().get('/api/v1/customers').query({ partnerCategoryId: 'abc' }).set(auth(sales)).expect(400);
+      await http().get('/api/v1/suppliers').query({ partnerCategoryId: 'abc' }).set(auth(sales)).expect(400);
+    });
   });
 });

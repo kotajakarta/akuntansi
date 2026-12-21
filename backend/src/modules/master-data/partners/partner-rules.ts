@@ -12,8 +12,15 @@ export function assertPkpHasNpwp(before: TaxState, change: TaxState): void {
   if (isPkp && taxIdType !== 'NPWP') throw new UnprocessableEntityException('PKP wajib memiliki NPWP');
 }
 
+/** Ringkasan kategori yang disertakan di response customer/supplier. */
+export const withPartnerCategory = { partnerCategory: { select: { id: true, code: true, name: true } } } as const;
+
 export function partnerWhere(query: ListPartnersQuery): Prisma.SupplierWhereInput & Prisma.CustomerWhereInput {
-  const where: Prisma.SupplierWhereInput & Prisma.CustomerWhereInput = { deletedAt: null, isActive: query.isActive };
+  const where: Prisma.SupplierWhereInput & Prisma.CustomerWhereInput = {
+    deletedAt: null,
+    isActive: query.isActive,
+    partnerCategoryId: query.partnerCategoryId,
+  };
   if (query.search) {
     const contains = { contains: query.search, mode: 'insensitive' as const };
     where.OR = [{ code: contains }, { name: contains }, { taxIdNumber: contains }, { city: contains }];
