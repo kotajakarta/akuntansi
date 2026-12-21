@@ -85,7 +85,7 @@ function todayIso(): string {
 }
 
 export default function StockTransfersPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const statusFilter = lp.get('status');
@@ -161,7 +161,7 @@ export default function StockTransfersPage(): ReactNode {
         lines: v.lines,
       }),
     onSuccess: () => {
-      toast.success('Dokumen transfer gudang berhasil dibuat');
+      toast.success(bi('Dokumen transfer gudang berhasil dibuat', 'Stock transfer created'));
       setCreateOpen(false);
       form.reset({
         fromWarehouseId: '',
@@ -172,7 +172,7 @@ export default function StockTransfersPage(): ReactNode {
       });
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal membuat transfer gudang'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal membuat transfer gudang', 'Failed to create stock transfer')),
   });
 
   const actionMutation = useMutation({
@@ -181,13 +181,18 @@ export default function StockTransfersPage(): ReactNode {
       return apiPost(`/stock-transfers/${doc.id}/${action}`);
     },
     onSuccess: (_data, vars) => {
-      const label = { ship: 'dikirim', receive: 'diterima', cancel: 'dibatalkan', delete: 'dihapus' }[vars.action];
-      toast.success(`Transfer ${vars.doc.number} berhasil ${label}`);
+      const label = {
+        ship: bi('dikirim', 'shipped'),
+        receive: bi('diterima', 'received'),
+        cancel: bi('dibatalkan', 'cancelled'),
+        delete: bi('dihapus', 'deleted'),
+      }[vars.action];
+      toast.success(bi(`Transfer ${vars.doc.number} berhasil ${label}`, `Transfer ${vars.doc.number} ${label}`));
       setConfirmAction(null);
       setViewing(null);
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal memproses transfer'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal memproses transfer', 'Failed to process transfer')),
   });
 
   const handleProductChange = (idx: number, productId: string): void => {
@@ -201,17 +206,17 @@ export default function StockTransfersPage(): ReactNode {
   const columns: ColumnDef<StockTransferItem>[] = [
     {
       accessorKey: 'number',
-      header: 'Nomor',
+      header: bi('Nomor', 'Number'),
       cell: ({ row }) => <span className="font-mono text-xs font-semibold">{row.original.number}</span>,
     },
     {
       accessorKey: 'date',
-      header: 'Tanggal',
+      header: t('common.date'),
       cell: ({ row }) => formatDate(row.original.date),
     },
     {
       id: 'route',
-      header: 'Asal → Tujuan',
+      header: bi('Asal → Tujuan', 'Origin → Destination'),
       cell: ({ row }) => (
         <span className="text-sm">
           {row.original.fromWarehouse.code} → {row.original.toWarehouse.code}
@@ -220,46 +225,46 @@ export default function StockTransfersPage(): ReactNode {
     },
     {
       id: 'lineCount',
-      header: 'Item',
+      header: bi('Item', 'Items'),
       meta: { align: 'right' },
-      cell: ({ row }) => `${row.original.lines.length} baris`,
+      cell: ({ row }) => `${row.original.lines.length} ${t('common.lines')}`,
     },
     {
       accessorKey: 'status',
-      header: 'Status',
+      header: t('common.status'),
       cell: ({ row }) => <DocStatusBadge status={row.original.status} />,
     },
     {
       id: 'actions',
-      header: 'Aksi',
+      header: t('common.actions'),
       meta: { align: 'right' },
       cell: ({ row }) => {
         const doc = row.original;
         return (
           <div className="flex items-center justify-end gap-1">
-            <Button size="icon" variant="ghost" title="Detail" onClick={() => setViewing(doc)}>
+            <Button size="icon" variant="ghost" title={t('common.detail')} onClick={() => setViewing(doc)}>
               <Eye className="h-4 w-4" />
             </Button>
             {doc.status === 'DRAFT' && (
               <PermissionGate permission="inventory.transfer">
-                <Button size="icon" variant="ghost" title="Kirim" onClick={() => setConfirmAction({ doc, action: 'ship' })}>
+                <Button size="icon" variant="ghost" title={t('common.ship')} onClick={() => setConfirmAction({ doc, action: 'ship' })}>
                   <Truck className="h-4 w-4 text-primary" />
                 </Button>
-                <Button size="icon" variant="ghost" title="Hapus" onClick={() => setConfirmAction({ doc, action: 'delete' })}>
+                <Button size="icon" variant="ghost" title={t('common.delete')} onClick={() => setConfirmAction({ doc, action: 'delete' })}>
                   <Trash2 className="h-4 w-4 text-danger" />
                 </Button>
               </PermissionGate>
             )}
             {doc.status === 'IN_TRANSIT' && (
               <PermissionGate permission="inventory.transfer">
-                <Button size="icon" variant="ghost" title="Terima di Tujuan" onClick={() => setConfirmAction({ doc, action: 'receive' })}>
+                <Button size="icon" variant="ghost" title={bi('Terima di Tujuan', 'Receive at Destination')} onClick={() => setConfirmAction({ doc, action: 'receive' })}>
                   <PackageCheck className="h-4 w-4 text-emerald-600" />
                 </Button>
               </PermissionGate>
             )}
             {(doc.status === 'DRAFT' || doc.status === 'IN_TRANSIT') && (
               <PermissionGate permission="inventory.transfer">
-                <Button size="icon" variant="ghost" title="Batalkan" onClick={() => setConfirmAction({ doc, action: 'cancel' })}>
+                <Button size="icon" variant="ghost" title={t('common.cancel')} onClick={() => setConfirmAction({ doc, action: 'cancel' })}>
                   <X className="h-4 w-4 text-text-muted" />
                 </Button>
               </PermissionGate>
@@ -288,19 +293,19 @@ export default function StockTransfersPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari nomor transfer..."
+        searchPlaceholder={bi('Cari nomor transfer...', 'Search transfer number...')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
         <Select aria-label="Filter status" className="w-44" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
-          <option value="">Semua Status</option>
-          <option value="DRAFT">Draft</option>
-          <option value="IN_TRANSIT">Dalam Pengiriman</option>
-          <option value="RECEIVED">Diterima</option>
-          <option value="CANCELLED">Dibatalkan</option>
+          <option value="">{t('common.allStatus')}</option>
+          <option value="DRAFT">{t('status.DRAFT')}</option>
+          <option value="IN_TRANSIT">{t('status.IN_TRANSIT')}</option>
+          <option value="RECEIVED">{t('status.RECEIVED')}</option>
+          <option value="CANCELLED">{t('status.CANCELLED')}</option>
         </Select>
         <Select aria-label="Filter gudang" className="w-48" value={warehouseFilter} onChange={(e) => lp.setParam('warehouseId', e.target.value)}>
-          <option value="">Semua Gudang</option>
+          <option value="">{t('common.allWarehouses')}</option>
           {(warehousesQuery.data?.items ?? []).map((w) => (
             <option key={w.id} value={w.id}>
               {w.code} — {w.name}
@@ -310,7 +315,7 @@ export default function StockTransfersPage(): ReactNode {
       </DataTableToolbar>
 
       <DataTable
-        label="Tabel Transfer Gudang"
+        label={t('inv.transfers.title')}
         columns={columns}
         data={listQuery.data?.items ?? []}
         meta={listQuery.data?.meta}
@@ -318,16 +323,16 @@ export default function StockTransfersPage(): ReactNode {
         onPageChange={lp.setPage}
         hasActiveFilter={lp.hasActiveFilter}
         onResetFilter={lp.resetAll}
-        emptyTitle="Belum ada transfer gudang"
-        emptyDescription="Buat transfer baru untuk memindahkan stok dari satu gudang ke gudang lainnya."
+        emptyTitle={bi('Belum ada transfer gudang', 'No warehouse transfers yet')}
+        emptyDescription={bi('Buat transfer baru untuk memindahkan stok dari satu gudang ke gudang lainnya.', 'Create a transfer to move stock between warehouses.')}
       />
 
-      <ModalDialog open={createOpen} onClose={() => setCreateOpen(false)} title="Buat Transfer Gudang" size="lg">
+      <ModalDialog open={createOpen} onClose={() => setCreateOpen(false)} title={t('inv.transfers.add')} size="lg">
         <form onSubmit={form.handleSubmit((v) => createMutation.mutate(v))} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
-            <FormField id="trf-from" label="Gudang Asal" required error={form.formState.errors.fromWarehouseId?.message}>
+            <FormField id="trf-from" label={bi('Gudang Asal', 'From Warehouse')} required error={form.formState.errors.fromWarehouseId?.message}>
               <Select id="trf-from" {...form.register('fromWarehouseId')}>
-                <option value="">— Pilih Asal —</option>
+                <option value="">{bi('— Pilih Asal —', '— Select Source —')}</option>
                 {(warehousesQuery.data?.items ?? []).map((w) => (
                   <option key={w.id} value={w.id}>
                     {w.code} — {w.name}
@@ -335,9 +340,9 @@ export default function StockTransfersPage(): ReactNode {
                 ))}
               </Select>
             </FormField>
-            <FormField id="trf-to" label="Gudang Tujuan" required error={form.formState.errors.toWarehouseId?.message}>
+            <FormField id="trf-to" label={bi('Gudang Tujuan', 'To Warehouse')} required error={form.formState.errors.toWarehouseId?.message}>
               <Select id="trf-to" {...form.register('toWarehouseId')}>
-                <option value="">— Pilih Tujuan —</option>
+                <option value="">{bi('— Pilih Tujuan —', '— Select Destination —')}</option>
                 {(warehousesQuery.data?.items ?? []).map((w) => (
                   <option key={w.id} value={w.id}>
                     {w.code} — {w.name}
@@ -345,31 +350,31 @@ export default function StockTransfersPage(): ReactNode {
                 ))}
               </Select>
             </FormField>
-            <FormField id="trf-date" label="Tanggal" required error={form.formState.errors.date?.message}>
+            <FormField id="trf-date" label={t('common.date')} required error={form.formState.errors.date?.message}>
               <Input id="trf-date" type="date" {...form.register('date')} />
             </FormField>
           </div>
-          <FormField id="trf-notes" label="Catatan" error={form.formState.errors.notes?.message}>
+          <FormField id="trf-notes" label={t('common.notes')} error={form.formState.errors.notes?.message}>
             <Textarea id="trf-notes" rows={2} {...form.register('notes')} />
           </FormField>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-text-primary">Baris Produk</span>
+              <span className="text-sm font-medium text-fg">{t('common.lines')}</span>
               <Button type="button" size="sm" variant="secondary" onClick={() => append({ productId: '', uomId: '', qty: '1' })}>
                 <Plus className="h-3.5 w-3.5" />
-                Tambah Baris
+                {t('common.addLine')}
               </Button>
             </div>
             {fields.map((field, idx) => (
               <div key={field.id} className="grid grid-cols-12 gap-2 rounded-lg border border-border p-2.5">
                 <div className="col-span-6">
                   <Select
-                    aria-label="Produk"
+                    aria-label={t('common.product')}
                     value={form.watch(`lines.${idx}.productId`)}
                     onChange={(e) => handleProductChange(idx, e.target.value)}
                   >
-                    <option value="">— Pilih Produk —</option>
+                    <option value="">{t('common.selectProduct')}</option>
                     {(productsQuery.data?.items ?? []).map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.sku} — {p.name}
@@ -378,8 +383,8 @@ export default function StockTransfersPage(): ReactNode {
                   </Select>
                 </div>
                 <div className="col-span-3">
-                  <Select aria-label="Satuan" {...form.register(`lines.${idx}.uomId`)}>
-                    <option value="">— Satuan —</option>
+                  <Select aria-label={t('common.unit')} {...form.register(`lines.${idx}.uomId`)}>
+                    <option value="">{t('common.selectUnit')}</option>
                     {(uomsQuery.data?.items ?? []).map((u) => (
                       <option key={u.id} value={u.id}>
                         {u.code}
@@ -392,7 +397,7 @@ export default function StockTransfersPage(): ReactNode {
                 </div>
                 <div className="col-span-1 flex items-center justify-end">
                   <Button type="button" size="icon" variant="ghost" disabled={fields.length <= 1} onClick={() => remove(idx)}>
-                    <Trash2 className="h-4 w-4 text-danger" />
+                    <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>
               </div>
@@ -401,27 +406,27 @@ export default function StockTransfersPage(): ReactNode {
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button type="submit" loading={createMutation.isPending}>
-              Simpan Draft
+              {t('common.saveDraft')}
             </Button>
           </div>
         </form>
       </ModalDialog>
 
-      <ModalDialog open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing ? `Detail ${viewing.number}` : ''} size="lg">
+      <ModalDialog open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing ? `${t('common.detail')} ${viewing.number}` : ''} size="lg">
         {viewing && (
           <div className="space-y-4 text-sm">
-            <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-muted p-3">
+            <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-subtle p-3">
               <div>
-                <p className="text-xs text-text-muted">Gudang Asal → Tujuan</p>
+                <p className="text-xs text-fg-muted">{bi('Gudang Asal → Tujuan', 'Source → Destination')}</p>
                 <p className="font-medium">
                   {viewing.fromWarehouse.code} ({viewing.fromWarehouse.name}) → {viewing.toWarehouse.code} ({viewing.toWarehouse.name})
                 </p>
               </div>
               <div>
-                <p className="text-xs text-text-muted">Tanggal & Status</p>
+                <p className="text-xs text-fg-muted">{t('common.date')} & {t('common.status')}</p>
                 <div className="flex items-center gap-2">
                   <span>{formatDate(viewing.date)}</span>
                   <DocStatusBadge status={viewing.status} />
@@ -430,11 +435,11 @@ export default function StockTransfersPage(): ReactNode {
             </div>
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-border text-text-muted">
-                  <th className="py-2">Produk</th>
-                  <th className="py-2">Satuan</th>
+                <tr className="border-b border-border text-fg-muted">
+                  <th className="py-2">{t('common.product')}</th>
+                  <th className="py-2">{t('common.unit')}</th>
                   <th className="py-2 text-right">Qty</th>
-                  <th className="py-2 text-right">Qty Dasar</th>
+                  <th className="py-2 text-right">{bi('Qty Dasar', 'Base Qty')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -460,13 +465,13 @@ export default function StockTransfersPage(): ReactNode {
         onConfirm={() => confirmAction && actionMutation.mutate(confirmAction)}
         loading={actionMutation.isPending}
         destructive={confirmAction?.action === 'delete' || confirmAction?.action === 'cancel'}
-        confirmLabel={confirmAction ? { ship: 'Kirim', receive: 'Terima', cancel: 'Batalkan', delete: 'Hapus' }[confirmAction.action] : 'Ya'}
+        confirmLabel={confirmAction ? { ship: t('common.ship'), receive: t('common.receive'), cancel: t('common.cancel'), delete: t('common.delete') }[confirmAction.action] : t('common.yes')}
         title={
           confirmAction
-            ? `${{ ship: 'Kirim', receive: 'Terima', cancel: 'Batalkan', delete: 'Hapus' }[confirmAction.action]} ${confirmAction.doc.number}?`
+            ? `${{ ship: t('common.ship'), receive: t('common.receive'), cancel: t('common.cancel'), delete: t('common.delete') }[confirmAction.action]} ${confirmAction.doc.number}?`
             : ''
         }
-        description="Stok gudang akan diperbarui otomatis sesuai status pengiriman."
+        description={bi('Stok gudang akan diperbarui otomatis sesuai status pengiriman.', 'Warehouse stock will update automatically according to shipment status.')}
       />
     </div>
   );

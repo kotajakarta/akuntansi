@@ -71,7 +71,7 @@ const MOVEMENT_BADGE: Record<string, 'success' | 'destructive' | 'info' | 'warni
 };
 
 export default function InventoryBalancesPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const [tab, setTab] = useState<TabKey>('balances');
   const [exporting, setExporting] = useState(false);
 
@@ -155,9 +155,9 @@ export default function InventoryBalancesPage(): ReactNode {
     setExporting(true);
     try {
       await apiDownloadCsv('/reporting/exports/stock.csv', 'laporan-stok.csv');
-      toast.success('Laporan stok berhasil diunduh');
+      toast.success(bi('Laporan stok berhasil diunduh', 'Stock report downloaded'));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Gagal mengunduh CSV stok');
+      toast.error(err instanceof ApiError ? err.message : bi('Gagal mengunduh CSV stok', 'Failed to download stock CSV'));
     } finally {
       setExporting(false);
     }
@@ -240,7 +240,7 @@ export default function InventoryBalancesPage(): ReactNode {
             setTab('movements');
           }}
         >
-          Kartu Stok
+          {t('inv.balances.tabMovements')}
         </Button>
       ),
     },
@@ -249,24 +249,24 @@ export default function InventoryBalancesPage(): ReactNode {
   const movementColumns: ColumnDef<MovementItem>[] = [
     {
       accessorKey: 'movementDate',
-      header: 'Tanggal',
+      header: t('common.date'),
       cell: ({ row }) => formatDate(row.original.movementDate),
     },
     {
       accessorKey: 'warehouse.code',
-      header: 'Gudang',
+      header: t('common.warehouse'),
       cell: ({ row }) => `${row.original.warehouse.code} — ${row.original.warehouse.name}`,
     },
     {
       accessorKey: 'type',
-      header: 'Tipe',
+      header: bi('Tipe', 'Type'),
       cell: ({ row }) => (
         <Badge variant={MOVEMENT_BADGE[row.original.type] ?? 'neutral'}>{row.original.type}</Badge>
       ),
     },
     {
       accessorKey: 'refNumber',
-      header: 'Referensi',
+      header: bi('Referensi', 'Reference'),
       cell: ({ row }) => (
         <span className="font-mono text-xs">
           {row.original.refType} · {row.original.refNumber}
@@ -275,7 +275,7 @@ export default function InventoryBalancesPage(): ReactNode {
     },
     {
       accessorKey: 'qtyChange',
-      header: 'Perubahan',
+      header: bi('Perubahan', 'Change'),
       meta: { align: 'right' },
       cell: ({ row }) => {
         const n = Number(row.original.qtyChange);
@@ -288,13 +288,13 @@ export default function InventoryBalancesPage(): ReactNode {
     },
     {
       accessorKey: 'qtyOnHandAfter',
-      header: 'Saldo Akhir',
+      header: bi('Saldo Akhir', 'Ending Balance'),
       meta: { align: 'right' },
       cell: ({ row }) => <span className="font-mono">{formatNumber(row.original.qtyOnHandAfter)}</span>,
     },
     {
       accessorKey: 'avgCostAfter',
-      header: 'HPP Akhir',
+      header: bi('HPP Akhir', 'Ending Avg Cost'),
       meta: { align: 'right' },
       cell: ({ row }) => <span className="font-mono">{formatCurrency(row.original.avgCostAfter)}</span>,
     },
@@ -308,11 +308,12 @@ export default function InventoryBalancesPage(): ReactNode {
     },
     {
       accessorKey: 'name',
-      header: 'Produk',
+      header: t('common.product'),
+      cell: ({ row }) => <TranslatedText text={row.original.name} />,
     },
     {
       accessorKey: 'qtyAvailable',
-      header: 'Stok Tersedia',
+      header: bi('Stok Tersedia', 'Available Stock'),
       meta: { align: 'right' },
       cell: ({ row }) => (
         <span className="font-mono font-semibold text-red-600 dark:text-red-400">{formatNumber(row.original.qtyAvailable)}</span>
@@ -320,13 +321,13 @@ export default function InventoryBalancesPage(): ReactNode {
     },
     {
       accessorKey: 'minStock',
-      header: 'Min. Stok',
+      header: bi('Min. Stok', 'Min. Stock'),
       meta: { align: 'right' },
       cell: ({ row }) => <span className="font-mono">{formatNumber(row.original.minStock)}</span>,
     },
     {
       id: 'deficit',
-      header: 'Kekurangan',
+      header: bi('Kekurangan', 'Deficit'),
       meta: { align: 'right' },
       cell: ({ row }) => {
         const deficit = Math.max(0, Number(row.original.minStock) - Number(row.original.qtyAvailable));
@@ -368,7 +369,7 @@ export default function InventoryBalancesPage(): ReactNode {
           <DataTableToolbar
             searchValue={lp.search}
             onSearchChange={(v) => lp.setParam('search', v)}
-            searchPlaceholder="Cari SKU atau nama produk..."
+            searchPlaceholder={bi('Cari SKU atau nama produk...', 'Search SKU or product name...')}
             hasActiveFilter={lp.hasActiveFilter}
             onReset={lp.resetAll}
           >
@@ -378,7 +379,7 @@ export default function InventoryBalancesPage(): ReactNode {
               value={warehouseFilter}
               onChange={(e) => lp.setParam('warehouseId', e.target.value)}
             >
-              <option value="">Semua Gudang</option>
+              <option value="">{t('common.allWarehouses')}</option>
               {(warehousesQuery.data?.items ?? []).map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.code} — {w.name}
@@ -390,12 +391,12 @@ export default function InventoryBalancesPage(): ReactNode {
                 checked={nonZeroFilter}
                 onChange={(e) => lp.setParam('nonZero', e.target.checked ? 'true' : null)}
               />
-              <span>Hanya stok &gt; 0</span>
+              <span>{t('inv.balances.onlyNonZero')}</span>
             </label>
           </DataTableToolbar>
 
           <DataTable
-            label="Tabel Saldo Stok"
+            label={t('inv.balances.tabBalances')}
             columns={balanceColumns}
             data={balancesQuery.data?.items ?? []}
             meta={balancesQuery.data?.meta}
@@ -403,8 +404,8 @@ export default function InventoryBalancesPage(): ReactNode {
             onPageChange={lp.setPage}
             hasActiveFilter={lp.hasActiveFilter}
             onResetFilter={lp.resetAll}
-            emptyTitle="Belum ada saldo stok"
-            emptyDescription="Saldo stok akan muncul setelah penerimaan barang atau penyesuaian stok diposting."
+            emptyTitle={bi('Belum ada saldo stok', 'No stock balances yet')}
+            emptyDescription={bi('Saldo stok akan muncul setelah penerimaan barang atau penyesuaian stok diposting.', 'Stock balances will appear after goods receipts or adjustments are posted.')}
           />
         </div>
       )}
@@ -414,7 +415,7 @@ export default function InventoryBalancesPage(): ReactNode {
           <Card className="p-4">
             <div className="grid gap-3 md:grid-cols-4">
               <div>
-                <label className="mb-1 block text-xs font-medium text-text-secondary">Produk *</label>
+                <label className="mb-1 block text-xs font-medium text-text-secondary">{t('common.product')} *</label>
                 <Select
                   value={selectedProductId}
                   onChange={(e) => {
@@ -422,7 +423,7 @@ export default function InventoryBalancesPage(): ReactNode {
                     setMovPage(1);
                   }}
                 >
-                  <option value="">— Pilih Produk —</option>
+                  <option value="">{t('common.selectProduct')}</option>
                   {(productsQuery.data?.items ?? []).map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.sku} — {p.name}
@@ -431,7 +432,7 @@ export default function InventoryBalancesPage(): ReactNode {
                 </Select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-text-secondary">Gudang</label>
+                <label className="mb-1 block text-xs font-medium text-text-secondary">{t('common.warehouse')}</label>
                 <Select
                   value={movWarehouseId}
                   onChange={(e) => {
@@ -439,7 +440,7 @@ export default function InventoryBalancesPage(): ReactNode {
                     setMovPage(1);
                   }}
                 >
-                  <option value="">Semua Gudang</option>
+                  <option value="">{t('common.allWarehouses')}</option>
                   {(warehousesQuery.data?.items ?? []).map((w) => (
                     <option key={w.id} value={w.id}>
                       {w.code} — {w.name}
@@ -448,11 +449,11 @@ export default function InventoryBalancesPage(): ReactNode {
                 </Select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-text-secondary">Dari Tanggal</label>
+                <label className="mb-1 block text-xs font-medium text-text-secondary">{t('common.fromDate')}</label>
                 <Input type="date" value={movFrom} onChange={(e) => setMovFrom(e.target.value)} />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-text-secondary">Sampai Tanggal</label>
+                <label className="mb-1 block text-xs font-medium text-text-secondary">{t('common.toDate')}</label>
                 <Input type="date" value={movTo} onChange={(e) => setMovTo(e.target.value)} />
               </div>
             </div>
@@ -460,18 +461,18 @@ export default function InventoryBalancesPage(): ReactNode {
 
           {!selectedProductId ? (
             <Card className="p-8 text-center text-sm text-text-muted">
-              Pilih produk terlebih dahulu untuk melihat riwayat kartu stok.
+              {t('inv.balances.selectProductHint')}
             </Card>
           ) : (
             <DataTable
-              label="Tabel Kartu Stok"
+              label={t('inv.balances.tabMovements')}
               columns={movementColumns}
               data={movementsQuery.data?.items ?? []}
               meta={movementsQuery.data?.meta}
               isLoading={movementsQuery.isLoading}
               onPageChange={setMovPage}
-              emptyTitle="Belum ada mutasi stok"
-              emptyDescription="Tidak ditemukan transaksi mutasi pada filter yang dipilih."
+              emptyTitle={bi('Belum ada mutasi stok', 'No stock movements yet')}
+              emptyDescription={bi('Tidak ditemukan transaksi mutasi pada filter yang dipilih.', 'No movement records match the selected filters.')}
             />
           )}
         </div>
@@ -482,12 +483,12 @@ export default function InventoryBalancesPage(): ReactNode {
           <DataTableToolbar
             searchValue={lp.search}
             onSearchChange={(v) => lp.setParam('search', v)}
-            searchPlaceholder="Cari SKU atau produk..."
+            searchPlaceholder={bi('Cari SKU atau produk...', 'Search SKU or product...')}
             hasActiveFilter={lp.hasActiveFilter}
             onReset={lp.resetAll}
           />
           <DataTable
-            label="Tabel Stok Minimum"
+            label={t('inv.balances.tabLowStock')}
             columns={lowStockColumns}
             data={lowStockQuery.data?.items ?? []}
             meta={lowStockQuery.data?.meta}

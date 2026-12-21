@@ -77,7 +77,7 @@ function todayIso(): string {
 }
 
 export default function StockAdjustmentsPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const statusFilter = lp.get('status');
@@ -153,7 +153,7 @@ export default function StockAdjustmentsPage(): ReactNode {
         })),
       }),
     onSuccess: () => {
-      toast.success('Dokumen stock opname berhasil dibuat');
+      toast.success(bi('Dokumen stock opname berhasil dibuat', 'Stock adjustment created'));
       setCreateOpen(false);
       form.reset({
         warehouseId: '',
@@ -164,7 +164,7 @@ export default function StockAdjustmentsPage(): ReactNode {
       });
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal membuat stock opname'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal membuat stock opname', 'Failed to create stock adjustment')),
   });
 
   const actionMutation = useMutation({
@@ -173,42 +173,47 @@ export default function StockAdjustmentsPage(): ReactNode {
       return apiPost(`/stock-adjustments/${doc.id}/${action}`);
     },
     onSuccess: (_data, vars) => {
-      const label = { submit: 'diajukan', approve: 'disetujui & diposting', cancel: 'dibatalkan', delete: 'dihapus' }[vars.action];
-      toast.success(`Stock opname ${vars.doc.number} berhasil ${label}`);
+      const label = {
+        submit: bi('diajukan', 'submitted'),
+        approve: bi('disetujui & diposting', 'approved & posted'),
+        cancel: bi('dibatalkan', 'cancelled'),
+        delete: bi('dihapus', 'deleted'),
+      }[vars.action];
+      toast.success(bi(`Stock opname ${vars.doc.number} berhasil ${label}`, `Stock adjustment ${vars.doc.number} ${label}`));
       setConfirmAction(null);
       setViewing(null);
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal memproses dokumen'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal memproses dokumen', 'Failed to process document')),
   });
 
   const rejectMutation = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
       apiPost(`/stock-adjustments/${id}/reject`, { reason: reason.trim() || undefined }),
     onSuccess: () => {
-      toast.success('Dokumen stock opname ditolak');
+      toast.success(bi('Dokumen stock opname ditolak', 'Stock adjustment rejected'));
       setRejecting(null);
       setRejectReason('');
       setViewing(null);
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menolak dokumen'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menolak dokumen', 'Failed to reject document')),
   });
 
   const columns: ColumnDef<StockAdjustmentItem>[] = [
     {
       accessorKey: 'number',
-      header: 'Nomor',
+      header: bi('Nomor', 'Number'),
       cell: ({ row }) => <span className="font-mono text-xs font-semibold">{row.original.number}</span>,
     },
     {
       accessorKey: 'date',
-      header: 'Tanggal',
+      header: t('common.date'),
       cell: ({ row }) => formatDate(row.original.date),
     },
     {
       accessorKey: 'warehouse.name',
-      header: 'Gudang',
+      header: t('common.warehouse'),
       cell: ({ row }) => `${row.original.warehouse.code} — ${row.original.warehouse.name}`,
     },
     {
@@ -222,49 +227,49 @@ export default function StockAdjustmentsPage(): ReactNode {
     },
     {
       id: 'lineCount',
-      header: 'Item',
+      header: bi('Item', 'Items'),
       meta: { align: 'right' },
-      cell: ({ row }) => `${row.original.lines.length} baris`,
+      cell: ({ row }) => `${row.original.lines.length} ${t('common.lines')}`,
     },
     {
       accessorKey: 'status',
-      header: 'Status',
+      header: t('common.status'),
       cell: ({ row }) => <DocStatusBadge status={row.original.status} />,
     },
     {
       id: 'actions',
-      header: 'Aksi',
+      header: t('common.actions'),
       meta: { align: 'right' },
       cell: ({ row }) => {
         const doc = row.original;
         return (
           <div className="flex items-center justify-end gap-1">
-            <Button size="icon" variant="ghost" title="Detail" onClick={() => setViewing(doc)}>
+            <Button size="icon" variant="ghost" title={t('common.detail')} onClick={() => setViewing(doc)}>
               <Eye className="h-4 w-4" />
             </Button>
             {doc.status === 'DRAFT' && (
               <PermissionGate permission="inventory.adjust">
-                <Button size="icon" variant="ghost" title="Ajukan" onClick={() => setConfirmAction({ doc, action: 'submit' })}>
+                <Button size="icon" variant="ghost" title={t('common.submit')} onClick={() => setConfirmAction({ doc, action: 'submit' })}>
                   <Send className="h-4 w-4 text-primary" />
                 </Button>
-                <Button size="icon" variant="ghost" title="Hapus" onClick={() => setConfirmAction({ doc, action: 'delete' })}>
+                <Button size="icon" variant="ghost" title={t('common.delete')} onClick={() => setConfirmAction({ doc, action: 'delete' })}>
                   <Trash2 className="h-4 w-4 text-danger" />
                 </Button>
               </PermissionGate>
             )}
             {doc.status === 'SUBMITTED' && (
               <PermissionGate permission="inventory.approve">
-                <Button size="icon" variant="ghost" title="Setujui" onClick={() => setConfirmAction({ doc, action: 'approve' })}>
+                <Button size="icon" variant="ghost" title={t('common.approve')} onClick={() => setConfirmAction({ doc, action: 'approve' })}>
                   <Check className="h-4 w-4 text-emerald-600" />
                 </Button>
-                <Button size="icon" variant="ghost" title="Tolak" onClick={() => setRejecting(doc)}>
+                <Button size="icon" variant="ghost" title={t('common.reject')} onClick={() => setRejecting(doc)}>
                   <XCircle className="h-4 w-4 text-danger" />
                 </Button>
               </PermissionGate>
             )}
             {(doc.status === 'DRAFT' || doc.status === 'SUBMITTED') && (
               <PermissionGate permission="inventory.adjust">
-                <Button size="icon" variant="ghost" title="Batalkan" onClick={() => setConfirmAction({ doc, action: 'cancel' })}>
+                <Button size="icon" variant="ghost" title={t('common.cancel')} onClick={() => setConfirmAction({ doc, action: 'cancel' })}>
                   <X className="h-4 w-4 text-text-muted" />
                 </Button>
               </PermissionGate>
@@ -293,20 +298,20 @@ export default function StockAdjustmentsPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari nomor dokumen..."
+        searchPlaceholder={bi('Cari nomor dokumen...', 'Search document number...')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
         <Select aria-label="Filter status" className="w-44" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
-          <option value="">Semua Status</option>
-          <option value="DRAFT">Draft</option>
-          <option value="SUBMITTED">Menunggu Persetujuan</option>
-          <option value="APPROVED">Disetujui</option>
-          <option value="REJECTED">Ditolak</option>
-          <option value="CANCELLED">Dibatalkan</option>
+          <option value="">{t('common.allStatus')}</option>
+          <option value="DRAFT">{t('status.DRAFT')}</option>
+          <option value="SUBMITTED">{t('status.SUBMITTED')}</option>
+          <option value="APPROVED">{t('status.APPROVED')}</option>
+          <option value="REJECTED">{t('status.REJECTED')}</option>
+          <option value="CANCELLED">{t('status.CANCELLED')}</option>
         </Select>
         <Select aria-label="Filter gudang" className="w-48" value={warehouseFilter} onChange={(e) => lp.setParam('warehouseId', e.target.value)}>
-          <option value="">Semua Gudang</option>
+          <option value="">{t('common.allWarehouses')}</option>
           {(warehousesQuery.data?.items ?? []).map((w) => (
             <option key={w.id} value={w.id}>
               {w.code} — {w.name}
@@ -316,7 +321,7 @@ export default function StockAdjustmentsPage(): ReactNode {
       </DataTableToolbar>
 
       <DataTable
-        label="Tabel Stock Opname"
+        label={t('inv.adjustments.title')}
         columns={columns}
         data={listQuery.data?.items ?? []}
         meta={listQuery.data?.meta}
@@ -324,17 +329,17 @@ export default function StockAdjustmentsPage(): ReactNode {
         onPageChange={lp.setPage}
         hasActiveFilter={lp.hasActiveFilter}
         onResetFilter={lp.resetAll}
-        emptyTitle="Belum ada stock opname"
-        emptyDescription="Buat dokumen penyesuaian stok untuk menyelaraskan stok fisik dan sistem."
+        emptyTitle={bi('Belum ada stock opname', 'No stock adjustments yet')}
+        emptyDescription={bi('Buat dokumen penyesuaian stok untuk menyelaraskan stok fisik dan sistem.', 'Create a stock adjustment to reconcile physical counts with system balances.')}
       />
 
       {/* Modal Buat Stock Opname */}
-      <ModalDialog open={createOpen} onClose={() => setCreateOpen(false)} title="Buat Stock Opname" size="lg">
+      <ModalDialog open={createOpen} onClose={() => setCreateOpen(false)} title={t('inv.adjustments.add')} size="lg">
         <form onSubmit={form.handleSubmit((v) => createMutation.mutate(v))} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <FormField id="adj-warehouse" label="Gudang" required error={form.formState.errors.warehouseId?.message}>
+            <FormField id="adj-warehouse" label={t('common.warehouse')} required error={form.formState.errors.warehouseId?.message}>
               <Select id="adj-warehouse" {...form.register('warehouseId')}>
-                <option value="">— Pilih Gudang —</option>
+                <option value="">{t('common.selectWarehouse')}</option>
                 {(warehousesQuery.data?.items ?? []).map((w) => (
                   <option key={w.id} value={w.id}>
                     {w.code} — {w.name}
@@ -342,37 +347,37 @@ export default function StockAdjustmentsPage(): ReactNode {
                 ))}
               </Select>
             </FormField>
-            <FormField id="adj-date" label="Tanggal" required error={form.formState.errors.date?.message}>
+            <FormField id="adj-date" label={t('common.date')} required error={form.formState.errors.date?.message}>
               <Input id="adj-date" type="date" {...form.register('date')} />
             </FormField>
           </div>
           <FormField id="adj-reason" label={t('common.reason')} required error={form.formState.errors.reason?.message}>
             <div className="flex items-center gap-2">
-              <Input id="adj-reason" placeholder="Contoh: Stock opname bulanan gudang utama" {...form.register('reason')} />
+              <Input id="adj-reason" placeholder={bi('Contoh: Stock opname bulanan gudang utama', 'e.g. Monthly stock count at main warehouse')} {...form.register('reason')} />
               <TranslateInputButton
                 value={form.watch('reason')}
                 onTranslated={(val) => form.setValue('reason', val, { shouldDirty: true })}
               />
             </div>
           </FormField>
-          <FormField id="adj-notes" label="Catatan" error={form.formState.errors.notes?.message}>
+          <FormField id="adj-notes" label={t('common.notes')} error={form.formState.errors.notes?.message}>
             <Textarea id="adj-notes" rows={2} {...form.register('notes')} />
           </FormField>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-text-primary">Baris Produk</span>
+              <span className="text-sm font-medium text-text-primary">{t('common.lines')}</span>
               <Button type="button" size="sm" variant="secondary" onClick={() => append({ productId: '', countedQty: '0', unitCost: '' })}>
                 <Plus className="h-3.5 w-3.5" />
-                Tambah Baris
+                {t('common.addLine')}
               </Button>
             </div>
             <div className="space-y-2">
               {fields.map((field, idx) => (
                 <div key={field.id} className="grid grid-cols-12 gap-2 rounded-lg border border-border p-2.5">
                   <div className="col-span-6">
-                    <Select aria-label="Produk" {...form.register(`lines.${idx}.productId`)}>
-                      <option value="">— Pilih Produk —</option>
+                    <Select aria-label={t('common.product')} {...form.register(`lines.${idx}.productId`)}>
+                      <option value="">{t('common.selectProduct')}</option>
                       {(productsQuery.data?.items ?? []).map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.sku} — {p.name}
@@ -381,14 +386,14 @@ export default function StockAdjustmentsPage(): ReactNode {
                     </Select>
                   </div>
                   <div className="col-span-3">
-                    <Input placeholder="Qty Fisik" {...form.register(`lines.${idx}.countedQty`)} />
+                    <Input placeholder={bi('Qty Fisik', 'Counted Qty')} {...form.register(`lines.${idx}.countedQty`)} />
                   </div>
                   <div className="col-span-2">
-                    <Input placeholder="HPP (opsional)" {...form.register(`lines.${idx}.unitCost`)} />
+                    <Input placeholder={bi('HPP (opsional)', 'Cost (optional)')} {...form.register(`lines.${idx}.unitCost`)} />
                   </div>
                   <div className="col-span-1 flex items-center justify-end">
                     <Button type="button" size="icon" variant="ghost" disabled={fields.length <= 1} onClick={() => remove(idx)}>
-                      <Trash2 className="h-4 w-4 text-danger" />
+                      <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </div>
                 </div>
@@ -398,55 +403,55 @@ export default function StockAdjustmentsPage(): ReactNode {
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button type="submit" loading={createMutation.isPending}>
-              Simpan Draft
+              {t('common.saveDraft')}
             </Button>
           </div>
         </form>
       </ModalDialog>
 
       {/* Modal Detail */}
-      <ModalDialog open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing ? `Detail ${viewing.number}` : ''} size="lg">
+      <ModalDialog open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing ? `${t('common.detail')} ${viewing.number}` : ''} size="lg">
         {viewing && (
           <div className="space-y-4 text-sm">
-            <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-muted p-3">
+            <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-subtle p-3">
               <div>
-                <p className="text-xs text-text-muted">Gudang</p>
+                <p className="text-xs text-fg-muted">{t('common.warehouse')}</p>
                 <p className="font-medium">
                   {viewing.warehouse.code} — {viewing.warehouse.name}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-text-muted">Tanggal & Status</p>
+                <p className="text-xs text-fg-muted">{t('common.date')} & {t('common.status')}</p>
                 <div className="flex items-center gap-2">
                   <span>{formatDate(viewing.date)}</span>
                   <DocStatusBadge status={viewing.status} />
                 </div>
               </div>
               <div className="col-span-2">
-                <p className="text-xs text-text-muted">Alasan</p>
-                <p>{viewing.reason}</p>
+                <p className="text-xs text-fg-muted">{t('common.reason')}</p>
+                <p><TranslatedText text={viewing.reason} /></p>
               </div>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-border text-text-muted">
-                    <th className="py-2">Produk</th>
-                    <th className="py-2 text-right">Qty Sistem</th>
-                    <th className="py-2 text-right">Qty Fisik</th>
-                    <th className="py-2 text-right">Selisih</th>
-                    <th className="py-2 text-right">HPP</th>
+                  <tr className="border-b border-border text-fg-muted">
+                    <th className="py-2">{t('common.product')}</th>
+                    <th className="py-2 text-right">{bi('Qty Sistem', 'System Qty')}</th>
+                    <th className="py-2 text-right">{bi('Qty Fisik', 'Counted Qty')}</th>
+                    <th className="py-2 text-right">{bi('Selisih', 'Diff')}</th>
+                    <th className="py-2 text-right">{bi('HPP', 'Cost')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {viewing.lines.map((l) => (
                     <tr key={l.id} className="border-b border-border/60">
                       <td className="py-2">
-                        <span className="font-mono">{l.product.sku}</span> — {l.product.name}
+                        <span className="font-mono">{l.product.sku}</span> — <TranslatedText text={l.product.name} />
                       </td>
                       <td className="py-2 text-right font-mono">{formatNumber(l.systemQty)}</td>
                       <td className="py-2 text-right font-mono">{formatNumber(l.countedQty)}</td>
@@ -462,21 +467,21 @@ export default function StockAdjustmentsPage(): ReactNode {
       </ModalDialog>
 
       {/* Modal Tolak */}
-      <ModalDialog open={Boolean(rejecting)} onClose={() => setRejecting(null)} title={`Tolak ${rejecting?.number ?? ''}`} size="sm">
+      <ModalDialog open={Boolean(rejecting)} onClose={() => setRejecting(null)} title={`${t('common.reject')} ${rejecting?.number ?? ''}`} size="sm">
         <div className="space-y-4">
-          <FormField id="adj-reject-reason" label="Alasan Penolakan">
-            <Textarea id="adj-reject-reason" rows={3} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="Opsional..." />
+          <FormField id="adj-reject-reason" label={bi('Alasan Penolakan', 'Rejection Reason')}>
+            <Textarea id="adj-reject-reason" rows={3} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder={bi('Opsional...', 'Optional...')} />
           </FormField>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setRejecting(null)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button
               variant="destructive"
               loading={rejectMutation.isPending}
               onClick={() => rejecting && rejectMutation.mutate({ id: rejecting.id, reason: rejectReason })}
             >
-              Tolak Dokumen
+              {bi('Tolak Dokumen', 'Reject Document')}
             </Button>
           </div>
         </div>
@@ -488,10 +493,10 @@ export default function StockAdjustmentsPage(): ReactNode {
         onConfirm={() => confirmAction && actionMutation.mutate(confirmAction)}
         loading={actionMutation.isPending}
         destructive={confirmAction?.action === 'delete' || confirmAction?.action === 'cancel'}
-        confirmLabel={confirmAction ? { submit: 'Ajukan', approve: 'Setujui', cancel: 'Batalkan', delete: 'Hapus' }[confirmAction.action] : 'Ya'}
+        confirmLabel={confirmAction ? { submit: t('common.submit'), approve: t('common.approve'), cancel: t('common.cancel'), delete: t('common.delete') }[confirmAction.action] : t('common.yes')}
         title={
           confirmAction
-            ? `${{ submit: 'Ajukan', approve: 'Setujui & Posting', cancel: 'Batalkan', delete: 'Hapus' }[confirmAction.action]} ${confirmAction.doc.number}?`
+            ? `${{ submit: t('common.submit'), approve: bi('Setujui & Posting', 'Approve & Post'), cancel: t('common.cancel'), delete: t('common.delete') }[confirmAction.action]} ${confirmAction.doc.number}?`
             : ''
         }
         description="Pastikan data opname sudah benar sebelum memproses status dokumen."

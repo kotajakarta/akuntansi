@@ -69,7 +69,7 @@ const companySchema = z.object({
 type CompanyForm = z.infer<typeof companySchema>;
 
 export default function CompanySettingsPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const roles = useAuthStore((s) => s.user?.roles);
   const canEdit = hasPermission(roles, 'settings.manage');
   const qc = useQueryClient();
@@ -174,10 +174,10 @@ export default function CompanySettingsPage(): ReactNode {
       return apiPatch<CompanySettingData>('/settings/company', payload);
     },
     onSuccess: () => {
-      toast.success('Pengaturan perusahaan disimpan');
+      toast.success(bi('Pengaturan perusahaan disimpan', 'Company settings saved'));
       void qc.invalidateQueries({ queryKey: ['settings', 'company'] });
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menyimpan pengaturan'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menyimpan pengaturan', 'Failed to save settings')),
   });
 
   if (query.isLoading) {
@@ -202,63 +202,63 @@ export default function CompanySettingsPage(): ReactNode {
 
       <form onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-6">
         <Card className="space-y-4 p-5">
-          <h2 className="text-sm font-semibold text-fg">Identitas & Kontak</h2>
+          <h2 className="text-sm font-semibold text-fg">{bi('Identitas & Kontak', 'Identity & Contact')}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="cs-name" label="Nama Perusahaan" required error={form.formState.errors.name?.message}>
+            <FormField id="cs-name" label={bi('Nama Perusahaan', 'Company Name')} required error={form.formState.errors.name?.message}>
               <Input id="cs-name" disabled={!canEdit} {...form.register('name')} />
             </FormField>
-            <FormField id="cs-legal" label="Nama Badan Hukum">
+            <FormField id="cs-legal" label={bi('Nama Badan Hukum', 'Legal Entity Name')}>
               <Input id="cs-legal" disabled={!canEdit} {...form.register('legalName')} />
             </FormField>
           </div>
-          <FormField id="cs-addr" label="Alamat">
+          <FormField id="cs-addr" label={bi('Alamat', 'Address')}>
             <Textarea id="cs-addr" disabled={!canEdit} {...form.register('address')} />
           </FormField>
           <div className="grid gap-4 sm:grid-cols-3">
-            <FormField id="cs-city" label="Kota">
+            <FormField id="cs-city" label={bi('Kota', 'City')}>
               <Input id="cs-city" disabled={!canEdit} {...form.register('city')} />
             </FormField>
-            <FormField id="cs-prov" label="Provinsi">
+            <FormField id="cs-prov" label={bi('Provinsi', 'Province')}>
               <Input id="cs-prov" disabled={!canEdit} {...form.register('province')} />
             </FormField>
-            <FormField id="cs-zip" label="Kode Pos">
+            <FormField id="cs-zip" label={bi('Kode Pos', 'Postal Code')}>
               <Input id="cs-zip" disabled={!canEdit} {...form.register('postalCode')} />
             </FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <FormField id="cs-phone" label="Telepon">
+            <FormField id="cs-phone" label={bi('Telepon', 'Phone')}>
               <Input id="cs-phone" type="tel" disabled={!canEdit} {...form.register('phone')} />
             </FormField>
             <FormField id="cs-email" label="Email">
               <Input id="cs-email" type="email" disabled={!canEdit} {...form.register('email')} />
             </FormField>
-            <FormField id="cs-web" label="Website" hint="Diawali https://">
+            <FormField id="cs-web" label="Website" hint={bi('Diawali https://', 'Starts with https://')}>
               <Input id="cs-web" type="url" disabled={!canEdit} {...form.register('website')} />
             </FormField>
           </div>
         </Card>
 
         <Card className="space-y-4 p-5">
-          <h2 className="text-sm font-semibold text-fg">Perpajakan & Operasional</h2>
+          <h2 className="text-sm font-semibold text-fg">{bi('Perpajakan & Operasional', 'Tax & Operations')}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="cs-npwp" label="NPWP (16 digit)">
+            <FormField id="cs-npwp" label={bi('NPWP (16 digit)', 'NPWP (16 digits)')}>
               <Input id="cs-npwp" disabled={!canEdit} {...form.register('npwp')} />
             </FormField>
-            <FormField id="cs-nitku" label="NITKU (22 digit)">
+            <FormField id="cs-nitku" label={bi('NITKU (22 digit)', 'NITKU (22 digits)')}>
               <Input id="cs-nitku" disabled={!canEdit} {...form.register('nitku')} />
             </FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <FormField id="cs-tz" label="Zona Waktu">
+            <FormField id="cs-tz" label={bi('Zona Waktu', 'Timezone')}>
               <Select id="cs-tz" disabled={!canEdit} {...form.register('timezone')}>
                 <option value="Asia/Jakarta">WIB (Asia/Jakarta)</option>
                 <option value="Asia/Makassar">WITA (Asia/Makassar)</option>
                 <option value="Asia/Jayapura">WIT (Asia/Jayapura)</option>
               </Select>
             </FormField>
-            <FormField id="cs-tax" label="Tarif PPN Default">
+            <FormField id="cs-tax" label={bi('Tarif PPN Default', 'Default VAT Rate')}>
               <Select id="cs-tax" disabled={!canEdit} {...form.register('defaultTaxRateId')}>
-                <option value="">— Pilih tarif —</option>
+                <option value="">{bi('— Pilih tarif —', '— Select tax rate —')}</option>
                 {(taxRates.data?.items ?? []).map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.code} ({t.ratePercent}%)
@@ -268,8 +268,8 @@ export default function CompanySettingsPage(): ReactNode {
             </FormField>
             <FormField
               id="cs-po"
-              label="Ambang Auto-Approve PO (IDR)"
-              hint="0 berarti semua PO butuh approval Manager."
+              label={bi('Ambang Auto-Approve PO (IDR)', 'PO Auto-Approve Threshold (IDR)')}
+              hint={bi('0 berarti semua PO butuh approval Manager.', '0 means all POs require Manager approval.')}
               error={form.formState.errors.poApprovalThreshold?.message}
             >
               <Input id="cs-po" inputMode="decimal" disabled={!canEdit} {...form.register('poApprovalThreshold')} />
@@ -277,32 +277,32 @@ export default function CompanySettingsPage(): ReactNode {
           </div>
           <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox disabled={!canEdit} {...form.register('isPkp')} />
-            Perusahaan berstatus PKP (memungut PPN pada penjualan)
+            {bi('Perusahaan berstatus PKP (memungut PPN pada penjualan)', 'Company is PKP-registered (collects VAT on sales)')}
           </label>
         </Card>
 
         <Card className="space-y-4 p-5">
-          <h2 className="text-sm font-semibold text-fg">Rekening Bank & Penandatangan Dokumen</h2>
+          <h2 className="text-sm font-semibold text-fg">{bi('Rekening Bank & Penandatangan Dokumen', 'Bank Account & Document Signatory')}</h2>
           <div className="grid gap-4 sm:grid-cols-3">
-            <FormField id="cs-bank" label="Nama Bank">
+            <FormField id="cs-bank" label={bi('Nama Bank', 'Bank Name')}>
               <Input id="cs-bank" disabled={!canEdit} {...form.register('bankName')} />
             </FormField>
-            <FormField id="cs-rek" label="Nomor Rekening">
+            <FormField id="cs-rek" label={bi('Nomor Rekening', 'Account Number')}>
               <Input id="cs-rek" disabled={!canEdit} {...form.register('bankAccountNumber')} />
             </FormField>
-            <FormField id="cs-an" label="Atas Nama">
+            <FormField id="cs-an" label={bi('Atas Nama', 'Account Holder')}>
               <Input id="cs-an" disabled={!canEdit} {...form.register('bankAccountName')} />
             </FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="cs-sig" label="Nama Penandatangan">
+            <FormField id="cs-sig" label={bi('Nama Penandatangan', 'Signatory Name')}>
               <Input id="cs-sig" disabled={!canEdit} {...form.register('signatoryName')} />
             </FormField>
-            <FormField id="cs-sigt" label="Jabatan">
+            <FormField id="cs-sigt" label={bi('Jabatan', 'Title / Position')}>
               <Input id="cs-sigt" disabled={!canEdit} {...form.register('signatoryTitle')} />
             </FormField>
           </div>
-          <FormField id="cs-foot" label="Catatan Kaki Invoice / Invoice Footer">
+          <FormField id="cs-foot" label={bi('Catatan Kaki Invoice', 'Invoice Footer')}>
             <div className="space-y-1.5">
               <Textarea id="cs-foot" disabled={!canEdit} {...form.register('invoiceFooter')} />
               {canEdit ? (

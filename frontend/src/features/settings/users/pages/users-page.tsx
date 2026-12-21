@@ -53,7 +53,7 @@ type EditUserForm = z.infer<typeof editUserSchema>;
 type ResetPassForm = z.infer<typeof resetPassSchema>;
 
 export default function UsersPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortBy: 'createdAt', sortOrder: 'desc' });
   const qc = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
@@ -99,30 +99,30 @@ export default function UsersPage(): ReactNode {
   const createMutation = useMutation({
     mutationFn: (v: CreateUserForm) => apiPost<UserRow>('/users', v),
     onSuccess: () => {
-      toast.success('Pengguna baru dibuat');
+      toast.success(bi('Pengguna baru dibuat', 'New user created'));
       void qc.invalidateQueries({ queryKey: ['users'] });
       setCreateOpen(false);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal membuat pengguna'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal membuat pengguna', 'Failed to create user')),
   });
 
   const editMutation = useMutation({
     mutationFn: (v: EditUserForm) => apiPatch<UserRow>(`/users/${editing!.id}`, v),
     onSuccess: () => {
-      toast.success('Data pengguna diperbarui');
+      toast.success(bi('Data pengguna diperbarui', 'User updated'));
       void qc.invalidateQueries({ queryKey: ['users'] });
       setEditing(null);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal memperbarui pengguna'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal memperbarui pengguna', 'Failed to update user')),
   });
 
   const resetMutation = useMutation({
     mutationFn: (v: ResetPassForm) => apiPost(`/users/${resetTarget!.id}/reset-password`, v),
     onSuccess: () => {
-      toast.success('Password pengguna berhasil direset');
+      toast.success(bi('Password pengguna berhasil direset', 'User password reset successfully'));
       setResetTarget(null);
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal mereset password'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal mereset password', 'Failed to reset password')),
   });
 
   const toggleRole = (current: Role[], role: Role, setter: (next: Role[]) => void): void => {
@@ -141,10 +141,10 @@ export default function UsersPage(): ReactNode {
         </div>
       ),
     },
-    { accessorKey: 'fullName', header: 'Nama Lengkap', meta: { sortKey: 'fullName' } },
+    { accessorKey: 'fullName', header: bi('Nama Lengkap', 'Full Name'), meta: { sortKey: 'fullName' } },
     {
       id: 'roles',
-      header: 'Peran',
+      header: bi('Peran', 'Roles'),
       cell: ({ row }) => (
         <div className="flex flex-wrap gap-1">
           {row.original.roles.map((r) => (
@@ -155,11 +155,11 @@ export default function UsersPage(): ReactNode {
     },
     {
       id: 'lastLogin',
-      header: 'Login Terakhir',
+      header: bi('Login Terakhir', 'Last Login'),
       meta: { sortKey: 'lastLoginAt' },
       cell: ({ row }) => <span className="text-xs text-fg-muted">{formatDateTime(row.original.lastLoginAt)}</span>,
     },
-    { id: 'status', header: 'Status', cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
+    { id: 'status', header: t('common.status'), cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
     {
       id: 'actions',
       header: '',
@@ -229,27 +229,27 @@ export default function UsersPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari username, email, atau nama..."
+        searchPlaceholder={bi('Cari username, email, atau nama...', 'Search username, email, or name...')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
         <Select aria-label="Filter peran" value={roleFilter} onChange={(e) => lp.setParam('role', e.target.value)} className="w-40">
-          <option value="">Semua Peran</option>
+          <option value="">{bi('Semua Peran', 'All Roles')}</option>
           {ROLES.map((r) => (
             <option key={r} value={r}>{ROLE_LABELS[r]}</option>
           ))}
         </Select>
         <Select aria-label="Filter status" value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
-          <option value="">Semua Status</option>
-          <option value="true">Aktif</option>
-          <option value="false">Nonaktif</option>
+          <option value="">{t('common.allStatus')}</option>
+          <option value="true">{t('common.active')}</option>
+          <option value="false">{t('common.inactive')}</option>
         </Select>
       </DataTableToolbar>
 
       <DataTable
         columns={columns}
         data={listQuery.data?.items ?? []}
-        label="Daftar Pengguna"
+        label={t('settings.users.title')}
         isLoading={listQuery.isLoading}
         error={listQuery.error}
         onRetry={() => void listQuery.refetch()}
@@ -265,11 +265,11 @@ export default function UsersPage(): ReactNode {
       <ModalDialog
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Tambah Pengguna"
+        title={t('settings.users.add')}
         footer={
           <>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>Batal</Button>
-            <Button type="submit" form="create-user-form" loading={createMutation.isPending}>Simpan</Button>
+            <Button variant="outline" onClick={() => setCreateOpen(false)}>{t('common.cancel')}</Button>
+            <Button type="submit" form="create-user-form" loading={createMutation.isPending}>{t('common.save')}</Button>
           </>
         }
       >
@@ -282,13 +282,13 @@ export default function UsersPage(): ReactNode {
               <Input id="u-email" type="email" {...createForm.register('email')} />
             </FormField>
           </div>
-          <FormField id="u-name" label="Nama Lengkap" required error={createForm.formState.errors.fullName?.message}>
+          <FormField id="u-name" label={bi('Nama Lengkap', 'Full Name')} required error={createForm.formState.errors.fullName?.message}>
             <Input id="u-name" {...createForm.register('fullName')} />
           </FormField>
-          <FormField id="u-pass" label="Password Awal" required hint="Minimal 12 karakter." error={createForm.formState.errors.password?.message}>
+          <FormField id="u-pass" label={bi('Password Awal', 'Initial Password')} required hint={bi('Minimal 12 karakter.', 'Minimum 12 characters.')} error={createForm.formState.errors.password?.message}>
             <Input id="u-pass" type="password" autoComplete="new-password" {...createForm.register('password')} />
           </FormField>
-          <FormField id="u-roles" label="Peran (multi-pilih)" required error={createForm.formState.errors.roles?.message}>
+          <FormField id="u-roles" label={bi('Peran (multi-pilih)', 'Roles (multi-select)')} required error={createForm.formState.errors.roles?.message}>
             <div className="grid grid-cols-2 gap-2 pt-1">
               {ROLES.map((role) => (
                 <label key={role} className="flex items-center gap-2 text-sm text-fg">
@@ -307,11 +307,11 @@ export default function UsersPage(): ReactNode {
       <ModalDialog
         open={Boolean(editing)}
         onClose={() => setEditing(null)}
-        title={`Edit Pengguna: ${editing?.username ?? ''}`}
+        title={`${bi('Edit Pengguna', 'Edit User')}: ${editing?.username ?? ''}`}
         footer={
           <>
-            <Button variant="outline" onClick={() => setEditing(null)}>Batal</Button>
-            <Button type="submit" form="edit-user-form" loading={editMutation.isPending}>Simpan</Button>
+            <Button variant="outline" onClick={() => setEditing(null)}>{t('common.cancel')}</Button>
+            <Button type="submit" form="edit-user-form" loading={editMutation.isPending}>{t('common.save')}</Button>
           </>
         }
       >
@@ -319,10 +319,10 @@ export default function UsersPage(): ReactNode {
           <FormField id="eu-email" label="Email" required error={editForm.formState.errors.email?.message}>
             <Input id="eu-email" type="email" {...editForm.register('email')} />
           </FormField>
-          <FormField id="eu-name" label="Nama Lengkap" required error={editForm.formState.errors.fullName?.message}>
+          <FormField id="eu-name" label={bi('Nama Lengkap', 'Full Name')} required error={editForm.formState.errors.fullName?.message}>
             <Input id="eu-name" {...editForm.register('fullName')} />
           </FormField>
-          <FormField id="eu-roles" label="Peran" required error={editForm.formState.errors.roles?.message}>
+          <FormField id="eu-roles" label={bi('Peran', 'Roles')} required error={editForm.formState.errors.roles?.message}>
             <div className="grid grid-cols-2 gap-2 pt-1">
               {ROLES.map((role) => (
                 <label key={role} className="flex items-center gap-2 text-sm text-fg">
@@ -337,7 +337,7 @@ export default function UsersPage(): ReactNode {
           </FormField>
           <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...editForm.register('isActive')} />
-            Aktif
+            {t('common.active')}
           </label>
         </form>
       </ModalDialog>
@@ -346,17 +346,17 @@ export default function UsersPage(): ReactNode {
         open={Boolean(resetTarget)}
         onClose={() => setResetTarget(null)}
         title={`Reset Password: ${resetTarget?.username ?? ''}`}
-        description="Semua sesi aktif pengguna ini akan dicabut setelah password direset."
+        description={bi('Semua sesi aktif pengguna ini akan dicabut setelah password direset.', 'All active sessions for this user will be revoked after password reset.')}
         size="sm"
         footer={
           <>
-            <Button variant="outline" onClick={() => setResetTarget(null)}>Batal</Button>
+            <Button variant="outline" onClick={() => setResetTarget(null)}>{t('common.cancel')}</Button>
             <Button type="submit" form="reset-pass-form" loading={resetMutation.isPending}>Reset Password</Button>
           </>
         }
       >
         <form id="reset-pass-form" onSubmit={resetForm.handleSubmit((v) => resetMutation.mutate(v))} className="space-y-4">
-          <FormField id="rp-pass" label="Password Baru" required hint="Minimal 12 karakter." error={resetForm.formState.errors.newPassword?.message}>
+          <FormField id="rp-pass" label={bi('Password Baru', 'New Password')} required hint={bi('Minimal 12 karakter.', 'Minimum 12 characters.')} error={resetForm.formState.errors.newPassword?.message}>
             <Input id="rp-pass" type="password" autoComplete="new-password" {...resetForm.register('newPassword')} />
           </FormField>
         </form>
