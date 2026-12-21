@@ -21,6 +21,7 @@ const config: Config = {
       displayName: 'db',
       testMatch: ['<rootDir>/test/**/*.db-spec.ts'],
       setupFiles: ['<rootDir>/test/setup-env.ts'],
+      setupFilesAfterEnv: ['<rootDir>/test/setup-db.ts'],
     },
   ],
 };

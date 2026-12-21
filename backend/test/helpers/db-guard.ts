@@ -8,3 +8,14 @@ export function assertDbTestAllowed(env: NodeJS.ProcessEnv): void {
     throw new Error('ALLOW_E2E_ON_DB must be "true" to run DB tests');
   }
 }
+
+/**
+ * Menolak menjalankan test DB bila perusahaan ditandai PRODUCTION (spec §5).
+ * `readEnvironment` mengembalikan nilai company_settings.environment, atau null
+ * bila belum ada baris pengaturan (DB belum di-seed).
+ */
+export async function assertNotProductionDb(readEnvironment: () => Promise<string | null>): Promise<void> {
+  if ((await readEnvironment()) === 'PRODUCTION') {
+    throw new Error('Refusing to run DB tests: company_settings.environment is PRODUCTION');
+  }
+}
