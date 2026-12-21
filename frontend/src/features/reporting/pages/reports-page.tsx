@@ -4,15 +4,17 @@ import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, RotateCcw, Scale 
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/page-header';
 import { FormField, PermissionGate } from '@/components/shared/shared';
-import { TranslatedText } from '@/components/shared/translated-text';
+import { TranslatedOption, TranslatedText } from '@/components/shared/translated-text';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Input, Select } from '@/components/ui/input';
 import { Badge, Card, Skeleton } from '@/components/ui/primitives';
 import { ApiError, apiDownloadCsv, apiGet } from '@/lib/api-client';
 import { formatCurrency } from '@/lib/format';
 import { useT } from '@/lib/i18n/translations';
 import { hasPermission } from '@/lib/permissions';
 import { useAuthStore } from '@/stores/auth.store';
+import type { PartnerType } from '@/features/master-data/partner-categories/pages/partner-categories-page';
+import { usePartnerCategories } from '@/features/master-data/partner-categories/use-partner-categories';
 
 interface TrialBalanceRow {
   accountId: string;
@@ -31,14 +33,46 @@ interface TrialBalanceReport {
   totalCredit: string;
 }
 
+/** Pilihan kategori partner (opsional) untuk menyaring ekspor CSV penjualan/pembelian. */
+function PartnerCategoryExportFilter({
+  id,
+  type,
+  value,
+  onChange,
+}: {
+  id: string;
+  type: PartnerType;
+  value: string;
+  onChange: (value: string) => void;
+}): ReactNode {
+  const { bi } = useT();
+  const { data } = usePartnerCategories(type);
+  return (
+    <Select
+      id={id}
+      aria-label={type === 'CUSTOMER' ? bi('Kategori customer', 'Customer category') : bi('Kategori supplier', 'Supplier category')}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="mt-3"
+    >
+      <option value="">{bi('Semua Kategori', 'All Categories')}</option>
+      {data.map((c) => (
+        <TranslatedOption key={c.id} value={c.id} text={c.name} />
+      ))}
+    </Select>
+  );
+}
+
 export default function ReportsPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const roles = useAuthStore((s) => s.user?.roles);
   const canReadFinance = hasPermission(roles, 'finance.read');
 
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [customerCategory, setCustomerCategory] = useState('');
+  const [supplierCategory, setSupplierCategory] = useState('');
 
   const tbQuery = useQuery({
     queryKey: ['reporting', 'trial-balance', from, to],
@@ -53,11 +87,21 @@ export default function ReportsPage(): ReactNode {
       ).data,
   });
 
-  const handleDownload = async (key: string, path: string, filename: string, withDate: boolean): Promise<void> => {
+  const handleDownload = async (
+    key: string,
+    path: string,
+    filename: string,
+    withDate: boolean,
+    partnerCategoryId?: string,
+  ): Promise<void> => {
     setDownloading(key);
     try {
-      await apiDownloadCsv(path, filename, withDate ? { from: from || undefined, to: to || undefined } : undefined);
-      toast.success(`${filename} downloaded`);
+      await apiDownloadCsv(
+        path,
+        filename,
+        withDate ? { from: from || undefined, to: to || undefined, partnerCategoryId: partnerCategoryId || undefined } : undefined,
+      );
+      toast.success(bi(`${filename} berhasil diunduh`, `${filename} downloaded`));
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : t('common.errorGeneric'));
     } finally {
@@ -129,13 +173,14 @@ export default function ReportsPage(): ReactNode {
               </div>
               <h3 className="mt-3 text-sm font-semibold text-fg">{t('reports.salesCardTitle')}</h3>
               <p className="mt-1 text-xs leading-relaxed text-fg-muted">{t('reports.salesCardDesc')}</p>
+              <PartnerCategoryExportFilter id="rep-sales-category" type="CUSTOMER" value={customerCategory} onChange={setCustomerCategory} />
             </div>
             <Button
               className="mt-4 w-full"
               size="sm"
               variant="outline"
               loading={downloading === 'sales'}
-              onClick={() => handleDownload('sales', '/reporting/exports/sales.csv', 'laporan-penjualan.csv', true)}
+              onClick={() => handleDownload('sales', '/reporting/exports/sales.csv', 'laporan-penjualan.csv', true, customerCategory)}
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               {t('reports.salesBtn')}
@@ -151,13 +196,14 @@ export default function ReportsPage(): ReactNode {
               </div>
               <h3 className="mt-3 text-sm font-semibold text-fg">{t('reports.purchasesCardTitle')}</h3>
               <p className="mt-1 text-xs leading-relaxed text-fg-muted">{t('reports.purchasesCardDesc')}</p>
+              <PartnerCategoryExportFilter id="rep-purchases-category" type="SUPPLIER" value={supplierCategory} onChange={setSupplierCategory} />
             </div>
             <Button
               className="mt-4 w-full"
               size="sm"
               variant="outline"
               loading={downloading === 'purchases'}
-              onClick={() => handleDownload('purchases', '/reporting/exports/purchases.csv', 'laporan-pembelian.csv', true)}
+              onClick={() => handleDownload('purchases', '/reporting/exports/purchases.csv', 'laporan-pembelian.csv', true, supplierCategory)}
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               {t('reports.purchasesBtn')}
