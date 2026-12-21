@@ -56,7 +56,7 @@ function todayIso(): string {
 }
 
 export default function GoodsReceiptsPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const statusFilter = lp.get('status');
@@ -147,7 +147,7 @@ export default function GoodsReceiptsPage(): ReactNode {
       });
     },
     onSuccess: () => {
-      toast.success('Penerimaan barang (GRN) berhasil dibuat');
+      toast.success(bi('Penerimaan barang (GRN) berhasil dibuat', 'Goods receipt (GRN) created'));
       setCreateOpen(false);
       setSelectedPoId('');
       setDraftLines([]);
@@ -155,7 +155,7 @@ export default function GoodsReceiptsPage(): ReactNode {
       setNotes('');
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal membuat GRN'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal membuat GRN', 'Failed to create GRN')),
   });
 
   const actionMutation = useMutation({
@@ -164,70 +164,74 @@ export default function GoodsReceiptsPage(): ReactNode {
       return apiPost(`/goods-receipts/${doc.id}/${action}`);
     },
     onSuccess: (_d, vars) => {
-      const label = { post: 'diposting (stok & jurnal bertambah)', cancel: 'dibatalkan', delete: 'dihapus' }[vars.action];
-      toast.success(`GRN ${vars.doc.number} berhasil ${label}`);
+      const label = {
+        post: bi('diposting (stok & jurnal bertambah)', 'posted (stock & journal updated)'),
+        cancel: bi('dibatalkan', 'cancelled'),
+        delete: bi('dihapus', 'deleted'),
+      }[vars.action];
+      toast.success(bi(`GRN ${vars.doc.number} berhasil ${label}`, `GRN ${vars.doc.number} ${label}`));
       setConfirmAction(null);
       setViewing(null);
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal memproses GRN'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal memproses GRN', 'Failed to process GRN')),
   });
 
   const columns: ColumnDef<GoodsReceiptItem>[] = [
     {
       accessorKey: 'number',
-      header: 'Nomor GRN',
+      header: bi('Nomor GRN', 'GRN Number'),
       cell: ({ row }) => <span className="font-mono text-xs font-semibold">{row.original.number}</span>,
     },
     {
       accessorKey: 'date',
-      header: 'Tanggal',
+      header: t('common.date'),
       cell: ({ row }) => formatDate(row.original.date),
     },
     {
       accessorKey: 'purchaseOrder.number',
-      header: 'Referensi PO',
+      header: bi('Referensi PO', 'PO Reference'),
       cell: ({ row }) => <span className="font-mono text-xs">{row.original.purchaseOrder.number}</span>,
     },
     {
       accessorKey: 'warehouse.name',
-      header: 'Gudang',
+      header: t('common.warehouse'),
       cell: ({ row }) => `${row.original.warehouse.code} — ${row.original.warehouse.name}`,
     },
     {
       accessorKey: 'supplierDeliveryNo',
-      header: 'No. SJ Supplier',
+      header: bi('No. SJ Supplier', 'Supplier DO No.'),
       cell: ({ row }) => row.original.supplierDeliveryNo || '-',
     },
     {
       accessorKey: 'status',
-      header: 'Status',
+      header: t('common.status'),
       cell: ({ row }) => <DocStatusBadge status={row.original.status} />,
     },
     {
       id: 'actions',
-      header: 'Aksi',
+      header: t('common.actions'),
       meta: { align: 'right' },
       cell: ({ row }) => {
         const doc = row.original;
         return (
           <div className="flex items-center justify-end gap-1">
-            <Button size="icon" variant="ghost" title="Detail" onClick={() => setViewing(doc)}>
+            <Button size="icon" variant="ghost" title={t('common.detail')} onClick={() => setViewing(doc)}>
               <Eye className="h-4 w-4" />
             </Button>
             {doc.status === 'DRAFT' && (
               <PermissionGate permission="purchasing.receive">
-                <Button size="icon" variant="ghost" title="Posting GRN" onClick={() => setConfirmAction({ doc, action: 'post' })}>
+                <Button size="icon" variant="ghost" title={bi('Posting GRN', 'Post GRN')} onClick={() => setConfirmAction({ doc, action: 'post' })}>
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 </Button>
-                <Button size="icon" variant="ghost" title="Hapus" onClick={() => setConfirmAction({ doc, action: 'delete' })}>
+                <Button size="icon" variant="ghost" title={t('common.delete')} onClick={() => setConfirmAction({ doc, action: 'delete' })}>
                   <Trash2 className="h-4 w-4 text-destructive" />
                 </Button>
               </PermissionGate>
             )}
             {(doc.status === 'DRAFT' || doc.status === 'POSTED') && (
               <PermissionGate permission="purchasing.receive">
-                <Button size="icon" variant="ghost" title="Batalkan" onClick={() => setConfirmAction({ doc, action: 'cancel' })}>
+                <Button size="icon" variant="ghost" title={t('common.cancel')} onClick={() => setConfirmAction({ doc, action: 'cancel' })}>
                   <X className="h-4 w-4 text-fg-muted" />
                 </Button>
               </PermissionGate>
@@ -256,20 +260,20 @@ export default function GoodsReceiptsPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari nomor GRN..."
+        searchPlaceholder={bi('Cari nomor GRN...', 'Search GRN number...')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
-        <Select aria-label="Filter status" className="w-44" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
-          <option value="">Semua Status</option>
-          <option value="DRAFT">Draft</option>
-          <option value="POSTED">Diposting</option>
-          <option value="CANCELLED">Dibatalkan</option>
+        <Select aria-label={bi('Filter status', 'Filter status')} className="w-44" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
+          <option value="">{bi('Semua Status', 'All Statuses')}</option>
+          <option value="DRAFT">{t('status.DRAFT')}</option>
+          <option value="POSTED">{t('status.POSTED')}</option>
+          <option value="CANCELLED">{t('status.CANCELLED')}</option>
         </Select>
       </DataTableToolbar>
 
       <DataTable
-        label="Tabel Penerimaan Barang"
+        label={bi('Tabel Penerimaan Barang', 'Goods receipts table')}
         columns={columns}
         data={listQuery.data?.items ?? []}
         meta={listQuery.data?.meta}
@@ -277,16 +281,16 @@ export default function GoodsReceiptsPage(): ReactNode {
         onPageChange={lp.setPage}
         hasActiveFilter={lp.hasActiveFilter}
         onResetFilter={lp.resetAll}
-        emptyTitle="Belum ada penerimaan barang"
-        emptyDescription="Buat GRN dari Purchase Order yang sudah disetujui."
+        emptyTitle={bi('Belum ada penerimaan barang', 'No goods receipts yet')}
+        emptyDescription={bi('Buat GRN dari Purchase Order yang sudah disetujui.', 'Create a GRN from an approved Purchase Order.')}
       />
 
-      <ModalDialog open={createOpen} onClose={() => setCreateOpen(false)} title="Buat Penerimaan Barang (GRN)" size="lg">
+      <ModalDialog open={createOpen} onClose={() => setCreateOpen(false)} title={bi('Buat Penerimaan Barang (GRN)', 'Create Goods Receipt (GRN)')} size="lg">
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <FormField id="grn-po" label="Purchase Order" required>
               <Select id="grn-po" value={selectedPoId} onChange={(e) => handleSelectPo(e.target.value)}>
-                <option value="">— Pilih PO Disetujui —</option>
+                <option value="">{bi('— Pilih PO Disetujui —', '— Select Approved PO —')}</option>
                 {(openPosQuery.data ?? []).map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.number} — {p.supplier.name}
@@ -294,26 +298,26 @@ export default function GoodsReceiptsPage(): ReactNode {
                 ))}
               </Select>
             </FormField>
-            <FormField id="grn-date" label="Tanggal Terima" required>
+            <FormField id="grn-date" label={bi('Tanggal Terima', 'Receipt Date')} required>
               <Input id="grn-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </FormField>
-            <FormField id="grn-sj" label="No. Surat Jalan Supplier">
+            <FormField id="grn-sj" label={bi('No. Surat Jalan Supplier', 'Supplier Delivery Note No.')}>
               <Input id="grn-sj" value={supplierDeliveryNo} onChange={(e) => setSupplierDeliveryNo(e.target.value)} />
             </FormField>
-            <FormField id="grn-notes" label="Catatan">
+            <FormField id="grn-notes" label={t('common.notes')}>
               <Textarea id="grn-notes" rows={1} value={notes} onChange={(e) => setNotes(e.target.value)} />
             </FormField>
           </div>
 
           {draftLines.length > 0 && (
             <div className="space-y-2">
-              <p className="text-sm font-medium text-fg">Item Diterima</p>
+              <p className="text-sm font-medium text-fg">{bi('Item Diterima', 'Received Items')}</p>
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-border text-fg-muted">
-                    <th className="py-1.5">Produk</th>
-                    <th className="py-1.5 text-right">Sisa PO</th>
-                    <th className="py-1.5 text-right w-32">Qty Terima</th>
+                    <th className="py-1.5">{t('common.product')}</th>
+                    <th className="py-1.5 text-right">{bi('Sisa PO', 'PO Remaining')}</th>
+                    <th className="py-1.5 text-right w-32">{bi('Qty Terima', 'Receive Qty')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -340,29 +344,29 @@ export default function GoodsReceiptsPage(): ReactNode {
 
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button
               disabled={!selectedPoId || draftLines.every((l) => Number(l.qty) <= 0)}
               loading={createMutation.isPending}
               onClick={() => createMutation.mutate()}
             >
-              Simpan Draft GRN
+              {bi('Simpan Draft GRN', 'Save GRN Draft')}
             </Button>
           </div>
         </div>
       </ModalDialog>
 
-      <ModalDialog open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing ? `Detail ${viewing.number}` : ''} size="lg">
+      <ModalDialog open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing ? `${t('common.detail')} ${viewing.number}` : ''} size="lg">
         {viewing && (
           <div className="space-y-4 text-sm">
             <div className="grid grid-cols-2 gap-3 rounded-md bg-surface-subtle p-3">
               <div>
-                <p className="text-xs text-fg-muted">Referensi PO</p>
+                <p className="text-xs text-fg-muted">{bi('Referensi PO', 'PO Reference')}</p>
                 <p className="font-mono font-medium">{viewing.purchaseOrder.number}</p>
               </div>
               <div>
-                <p className="text-xs text-fg-muted">Gudang & Status</p>
+                <p className="text-xs text-fg-muted">{bi('Gudang & Status', 'Warehouse & Status')}</p>
                 <div className="flex items-center gap-2">
                   <span>{viewing.warehouse.name}</span>
                   <DocStatusBadge status={viewing.status} />
@@ -372,10 +376,10 @@ export default function GoodsReceiptsPage(): ReactNode {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-border text-fg-muted">
-                  <th className="py-2">Produk</th>
-                  <th className="py-2 text-right">Qty Terima</th>
-                  <th className="py-2 text-right">Sudah Ditagih</th>
-                  <th className="py-2 text-right">HPP Satuan</th>
+                  <th className="py-2">{t('common.product')}</th>
+                  <th className="py-2 text-right">{bi('Qty Terima', 'Received Qty')}</th>
+                  <th className="py-2 text-right">{bi('Sudah Ditagih', 'Billed Qty')}</th>
+                  <th className="py-2 text-right">{bi('HPP Satuan', 'Unit Cost')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -403,13 +407,13 @@ export default function GoodsReceiptsPage(): ReactNode {
         onConfirm={() => confirmAction && actionMutation.mutate(confirmAction)}
         loading={actionMutation.isPending}
         destructive={confirmAction?.action !== 'post'}
-        confirmLabel={confirmAction ? { post: 'Posting', cancel: 'Batalkan', delete: 'Hapus' }[confirmAction.action] : 'Ya'}
+        confirmLabel={confirmAction ? { post: t('common.post'), cancel: t('common.cancel'), delete: t('common.delete') }[confirmAction.action] : t('common.yes')}
         title={
           confirmAction
-            ? `${{ post: 'Posting', cancel: 'Batalkan', delete: 'Hapus' }[confirmAction.action]} ${confirmAction.doc.number}?`
+            ? `${{ post: t('common.post'), cancel: t('common.cancel'), delete: t('common.delete') }[confirmAction.action]} ${confirmAction.doc.number}?`
             : ''
         }
-        description="Posting GRN akan langsung menambah saldo stok dan membuat jurnal persediaan."
+        description={bi('Posting GRN akan langsung menambah saldo stok dan membuat jurnal persediaan.', 'Posting GRN will immediately add stock balance and create inventory journal entries.')}
       />
     </div>
   );

@@ -55,7 +55,7 @@ function todayIso(): string {
 }
 
 export default function SupplierBillsPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortOrder: 'desc' });
   const qc = useQueryClient();
   const statusFilter = lp.get('status');
@@ -142,7 +142,7 @@ export default function SupplierBillsPage(): ReactNode {
           .map((l) => ({ goodsReceiptLineId: l.goodsReceiptLineId, qty: l.qty })),
       }),
     onSuccess: () => {
-      toast.success('Tagihan supplier berhasil dibuat');
+      toast.success(bi('Tagihan supplier berhasil dibuat', 'Supplier bill created'));
       setCreateOpen(false);
       setSelectedGrnId('');
       setSupplierId('');
@@ -151,7 +151,7 @@ export default function SupplierBillsPage(): ReactNode {
       setDraftLines([]);
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal membuat tagihan supplier'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal membuat tagihan supplier', 'Failed to create supplier bill')),
   });
 
   const actionMutation = useMutation({
@@ -160,22 +160,26 @@ export default function SupplierBillsPage(): ReactNode {
       return apiPost(`/supplier-bills/${doc.id}/${action}`);
     },
     onSuccess: (_d, vars) => {
-      const label = { post: 'diposting ke hutang usaha', cancel: 'dibatalkan', delete: 'dihapus' }[vars.action];
-      toast.success(`Tagihan ${vars.doc.number} berhasil ${label}`);
+      const label = {
+        post: bi('diposting ke hutang usaha', 'posted to accounts payable'),
+        cancel: bi('dibatalkan', 'cancelled'),
+        delete: bi('dihapus', 'deleted'),
+      }[vars.action];
+      toast.success(bi(`Tagihan ${vars.doc.number} berhasil ${label}`, `Bill ${vars.doc.number} ${label}`));
       setConfirmAction(null);
       setViewing(null);
       invalidate();
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal memproses tagihan'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal memproses tagihan', 'Failed to process bill')),
   });
 
   const handleExport = async (): Promise<void> => {
     setExporting(true);
     try {
       await apiDownloadCsv('/reporting/exports/purchases.csv', 'laporan-pembelian.csv');
-      toast.success('CSV pembelian berhasil diunduh');
+      toast.success(bi('CSV pembelian berhasil diunduh', 'Purchases CSV downloaded'));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Gagal mengunduh CSV');
+      toast.error(err instanceof ApiError ? err.message : bi('Gagal mengunduh CSV', 'Failed to download CSV'));
     } finally {
       setExporting(false);
     }
@@ -184,7 +188,7 @@ export default function SupplierBillsPage(): ReactNode {
   const columns: ColumnDef<SupplierBillItem>[] = [
     {
       accessorKey: 'number',
-      header: 'Nomor Bill',
+      header: bi('Nomor Bill', 'Bill Number'),
       cell: ({ row }) => (
         <div>
           <p className="font-mono text-xs font-semibold">{row.original.number}</p>
@@ -194,33 +198,33 @@ export default function SupplierBillsPage(): ReactNode {
     },
     {
       accessorKey: 'date',
-      header: 'Tanggal / Jatuh Tempo',
+      header: bi('Tanggal / Jatuh Tempo', 'Date / Due Date'),
       cell: ({ row }) => (
         <div className="text-xs">
           <p>{formatDate(row.original.date)}</p>
-          <p className="text-fg-muted">JT: {formatDate(row.original.dueDate)}</p>
+          <p className="text-fg-muted">{bi('JT', 'Due')}: {formatDate(row.original.dueDate)}</p>
         </div>
       ),
     },
     {
       accessorKey: 'supplier.name',
-      header: 'Supplier',
+      header: t('common.supplier'),
     },
     {
       accessorKey: 'grandTotal',
-      header: 'Total',
+      header: t('common.total'),
       meta: { align: 'right' },
       cell: ({ row }) => <span className="font-mono font-medium">{formatCurrency(row.original.grandTotal)}</span>,
     },
     {
       accessorKey: 'outstanding',
-      header: 'Sisa Hutang',
+      header: bi('Sisa Hutang', 'Outstanding'),
       meta: { align: 'right' },
       cell: ({ row }) => <span className="font-mono">{formatCurrency(row.original.outstanding)}</span>,
     },
     {
       id: 'status',
-      header: 'Status',
+      header: t('common.status'),
       cell: ({ row }) => (
         <div className="flex flex-wrap gap-1">
           <DocStatusBadge status={row.original.status} />
@@ -230,28 +234,28 @@ export default function SupplierBillsPage(): ReactNode {
     },
     {
       id: 'actions',
-      header: 'Aksi',
+      header: t('common.actions'),
       meta: { align: 'right' },
       cell: ({ row }) => {
         const doc = row.original;
         return (
           <div className="flex items-center justify-end gap-1">
-            <Button size="icon" variant="ghost" title="Detail" onClick={() => setViewing(doc)}>
+            <Button size="icon" variant="ghost" title={t('common.detail')} onClick={() => setViewing(doc)}>
               <Eye className="h-4 w-4" />
             </Button>
             {doc.status === 'DRAFT' && (
               <PermissionGate permission="purchasing.bill">
-                <Button size="icon" variant="ghost" title="Posting" onClick={() => setConfirmAction({ doc, action: 'post' })}>
+                <Button size="icon" variant="ghost" title={t('common.post')} onClick={() => setConfirmAction({ doc, action: 'post' })}>
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 </Button>
-                <Button size="icon" variant="ghost" title="Hapus" onClick={() => setConfirmAction({ doc, action: 'delete' })}>
+                <Button size="icon" variant="ghost" title={t('common.delete')} onClick={() => setConfirmAction({ doc, action: 'delete' })}>
                   <Trash2 className="h-4 w-4 text-destructive" />
                 </Button>
               </PermissionGate>
             )}
             {(doc.status === 'DRAFT' || doc.status === 'POSTED') && (
               <PermissionGate permission="purchasing.bill">
-                <Button size="icon" variant="ghost" title="Batalkan" onClick={() => setConfirmAction({ doc, action: 'cancel' })}>
+                <Button size="icon" variant="ghost" title={t('common.cancel')} onClick={() => setConfirmAction({ doc, action: 'cancel' })}>
                   <X className="h-4 w-4 text-fg-muted" />
                 </Button>
               </PermissionGate>
@@ -286,26 +290,26 @@ export default function SupplierBillsPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari nomor tagihan atau invoice supplier..."
+        searchPlaceholder={bi('Cari nomor tagihan atau invoice supplier...', 'Search bill number or supplier invoice...')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
-        <Select aria-label="Filter status" className="w-40" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
-          <option value="">Semua Status</option>
-          <option value="DRAFT">Draft</option>
-          <option value="POSTED">Diposting</option>
-          <option value="CANCELLED">Dibatalkan</option>
+        <Select aria-label={bi('Filter status', 'Filter status')} className="w-40" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
+          <option value="">{bi('Semua Status', 'All Statuses')}</option>
+          <option value="DRAFT">{t('status.DRAFT')}</option>
+          <option value="POSTED">{t('status.POSTED')}</option>
+          <option value="CANCELLED">{t('status.CANCELLED')}</option>
         </Select>
-        <Select aria-label="Filter pembayaran" className="w-44" value={paymentFilter} onChange={(e) => lp.setParam('paymentStatus', e.target.value)}>
-          <option value="">Semua Pembayaran</option>
-          <option value="UNPAID">Belum Dibayar</option>
-          <option value="PARTIAL">Dibayar Sebagian</option>
-          <option value="PAID">Lunas</option>
+        <Select aria-label={bi('Filter pembayaran', 'Filter payment status')} className="w-44" value={paymentFilter} onChange={(e) => lp.setParam('paymentStatus', e.target.value)}>
+          <option value="">{bi('Semua Pembayaran', 'All Payments')}</option>
+          <option value="UNPAID">{bi('Belum Dibayar', 'Unpaid')}</option>
+          <option value="PARTIAL">{bi('Dibayar Sebagian', 'Partially Paid')}</option>
+          <option value="PAID">{bi('Lunas', 'Paid')}</option>
         </Select>
       </DataTableToolbar>
 
       <DataTable
-        label="Tabel Tagihan Supplier"
+        label={bi('Tabel Tagihan Supplier', 'Supplier bills table')}
         columns={columns}
         data={listQuery.data?.items ?? []}
         meta={listQuery.data?.meta}
@@ -313,16 +317,16 @@ export default function SupplierBillsPage(): ReactNode {
         onPageChange={lp.setPage}
         hasActiveFilter={lp.hasActiveFilter}
         onResetFilter={lp.resetAll}
-        emptyTitle="Belum ada tagihan supplier"
-        emptyDescription="Buat tagihan supplier berdasarkan GRN yang telah diposting."
+        emptyTitle={bi('Belum ada tagihan supplier', 'No supplier bills yet')}
+        emptyDescription={bi('Buat tagihan supplier berdasarkan GRN yang telah diposting.', 'Create a supplier bill from a posted GRN.')}
       />
 
-      <ModalDialog open={createOpen} onClose={() => setCreateOpen(false)} title="Buat Tagihan Supplier" size="lg">
+      <ModalDialog open={createOpen} onClose={() => setCreateOpen(false)} title={t('purch.bills.add')} size="lg">
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <FormField id="bill-grn" label="Pilih GRN (Posted)" required>
+            <FormField id="bill-grn" label={bi('Pilih GRN (Posted)', 'Select GRN (Posted)')} required>
               <Select id="bill-grn" value={selectedGrnId} onChange={(e) => handleSelectGrn(e.target.value)}>
-                <option value="">— Pilih GRN —</option>
+                <option value="">{bi('— Pilih GRN —', '— Select GRN —')}</option>
                 {(postedGrnsQuery.data?.items ?? []).map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.number} (PO: {g.purchaseOrder.number})
@@ -330,13 +334,13 @@ export default function SupplierBillsPage(): ReactNode {
                 ))}
               </Select>
             </FormField>
-            <FormField id="bill-date" label="Tanggal Tagihan" required>
+            <FormField id="bill-date" label={bi('Tanggal Tagihan', 'Bill Date')} required>
               <Input id="bill-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </FormField>
-            <FormField id="bill-inv" label="No. Invoice Supplier" required>
+            <FormField id="bill-inv" label={bi('No. Invoice Supplier', 'Supplier Invoice No.')} required>
               <Input id="bill-inv" placeholder="INV-SUP-001" value={supplierInvoiceNo} onChange={(e) => setSupplierInvoiceNo(e.target.value)} />
             </FormField>
-            <FormField id="bill-fp" label="No. Faktur Pajak (Opsional)">
+            <FormField id="bill-fp" label={bi('No. Faktur Pajak (Opsional)', 'Tax Invoice No. (Optional)')}>
               <Input id="bill-fp" placeholder="010.000-26.00000001" value={taxInvoiceNo} onChange={(e) => setTaxInvoiceNo(e.target.value)} />
             </FormField>
           </div>
@@ -345,9 +349,9 @@ export default function SupplierBillsPage(): ReactNode {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-border text-fg-muted">
-                  <th className="py-1.5">Produk</th>
-                  <th className="py-1.5 text-right">Sisa Belum Ditagih</th>
-                  <th className="py-1.5 text-right w-32">Qty Tagih</th>
+                  <th className="py-1.5">{t('common.product')}</th>
+                  <th className="py-1.5 text-right">{bi('Sisa Belum Ditagih', 'Unbilled Remaining')}</th>
+                  <th className="py-1.5 text-right w-32">{bi('Qty Tagih', 'Bill Qty')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -371,30 +375,30 @@ export default function SupplierBillsPage(): ReactNode {
 
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button
               disabled={!supplierId || !supplierInvoiceNo.trim() || draftLines.every((l) => Number(l.qty) <= 0)}
               loading={createMutation.isPending}
               onClick={() => createMutation.mutate()}
             >
-              Simpan Draft Tagihan
+              {bi('Simpan Draft Tagihan', 'Save Bill Draft')}
             </Button>
           </div>
         </div>
       </ModalDialog>
 
-      <ModalDialog open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing ? `Detail ${viewing.number}` : ''} size="lg">
+      <ModalDialog open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing ? `${t('common.detail')} ${viewing.number}` : ''} size="lg">
         {viewing && (
           <div className="space-y-4 text-sm">
             <div className="grid grid-cols-2 gap-3 rounded-md bg-surface-subtle p-3">
               <div>
-                <p className="text-xs text-fg-muted">Supplier</p>
+                <p className="text-xs text-fg-muted">{t('common.supplier')}</p>
                 <p className="font-medium">{viewing.supplier.name}</p>
-                <p className="text-xs text-fg-muted">No. Inv: {viewing.supplierInvoiceNo}</p>
+                <p className="text-xs text-fg-muted">{bi('No. Inv', 'Inv No.')}: {viewing.supplierInvoiceNo}</p>
               </div>
               <div>
-                <p className="text-xs text-fg-muted">Status & Pembayaran</p>
+                <p className="text-xs text-fg-muted">{bi('Status & Pembayaran', 'Status & Payment')}</p>
                 <div className="flex gap-1.5 mt-1">
                   <DocStatusBadge status={viewing.status} />
                   <PaymentStatusBadge status={viewing.paymentStatus} />
@@ -404,10 +408,10 @@ export default function SupplierBillsPage(): ReactNode {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-border text-fg-muted">
-                  <th className="py-2">Produk</th>
+                  <th className="py-2">{t('common.product')}</th>
                   <th className="py-2 text-right">Qty</th>
-                  <th className="py-2 text-right">Harga</th>
-                  <th className="py-2 text-right">Total</th>
+                  <th className="py-2 text-right">{bi('Harga', 'Price')}</th>
+                  <th className="py-2 text-right">{t('common.total')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -424,8 +428,8 @@ export default function SupplierBillsPage(): ReactNode {
               </tbody>
             </table>
             <div className="flex justify-end gap-6 font-mono text-sm">
-              <span>Total: {formatCurrency(viewing.grandTotal)}</span>
-              <span className="font-semibold">Sisa: {formatCurrency(viewing.outstanding)}</span>
+              <span>{t('common.total')}: {formatCurrency(viewing.grandTotal)}</span>
+              <span className="font-semibold">{bi('Sisa', 'Outstanding')}: {formatCurrency(viewing.outstanding)}</span>
             </div>
           </div>
         )}
@@ -437,13 +441,13 @@ export default function SupplierBillsPage(): ReactNode {
         onConfirm={() => confirmAction && actionMutation.mutate(confirmAction)}
         loading={actionMutation.isPending}
         destructive={confirmAction?.action !== 'post'}
-        confirmLabel={confirmAction ? { post: 'Posting', cancel: 'Batalkan', delete: 'Hapus' }[confirmAction.action] : 'Ya'}
+        confirmLabel={confirmAction ? { post: t('common.post'), cancel: t('common.cancel'), delete: t('common.delete') }[confirmAction.action] : t('common.yes')}
         title={
           confirmAction
-            ? `${{ post: 'Posting', cancel: 'Batalkan', delete: 'Hapus' }[confirmAction.action]} ${confirmAction.doc.number}?`
+            ? `${{ post: t('common.post'), cancel: t('common.cancel'), delete: t('common.delete') }[confirmAction.action]} ${confirmAction.doc.number}?`
             : ''
         }
-        description="Posting tagihan supplier akan menjurnal GRNI, PPN Masukan, dan Hutang Usaha."
+        description={bi('Posting tagihan supplier akan menjurnal GRNI, PPN Masukan, dan Hutang Usaha.', 'Posting supplier bill will journal GRNI, Input VAT, and Accounts Payable.')}
       />
     </div>
   );

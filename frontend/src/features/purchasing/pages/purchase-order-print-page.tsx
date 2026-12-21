@@ -11,7 +11,7 @@ import { TranslatedText } from '@/components/shared/translated-text';
 import type { PurchaseOrderItem } from './purchase-orders-page';
 
 export default function PurchaseOrderPrintPage(): ReactNode {
-  const { t, locale } = useT();
+  const { t, bi, locale } = useT();
   const { id } = useParams<{ id: string }>();
   const companyQuery = usePrintCompany();
   const poQuery = useQuery({
@@ -31,7 +31,7 @@ export default function PurchaseOrderPrintPage(): ReactNode {
 
   const doc = poQuery.data;
   if (!doc) {
-    return <div className="p-8 text-center text-sm text-destructive">Purchase Order tidak ditemukan.</div>;
+    return <div className="p-8 text-center text-sm text-destructive">{bi('Purchase Order tidak ditemukan.', 'Purchase Order not found.')}</div>;
   }
 
   return (
@@ -51,7 +51,7 @@ export default function PurchaseOrderPrintPage(): ReactNode {
           <p className="mt-1 text-slate-900">
             {t('common.warehouse')}: {doc.warehouse.code} — {doc.warehouse.name}
           </p>
-          <p className="text-slate-600">Termin: {doc.paymentTermDays} {t('common.days')}</p>
+          <p className="text-slate-600">{bi('Termin', 'Terms')}: {doc.paymentTermDays} {t('common.days')}</p>
           {doc.expectedDate && <p className="text-slate-600">ETA: {formatDate(doc.expectedDate)}</p>}
         </div>
       </div>
@@ -60,12 +60,12 @@ export default function PurchaseOrderPrintPage(): ReactNode {
         <thead>
           <tr className="border-y-2 border-slate-800 bg-slate-50 text-left">
             <th className="py-2 px-2">No</th>
-            <th className="py-2 px-2">Kode / Produk</th>
+            <th className="py-2 px-2">{bi('Kode / Produk', 'Code / Product')}</th>
             <th className="py-2 px-2 text-right">Qty</th>
-            <th className="py-2 px-2">Satuan</th>
-            <th className="py-2 px-2 text-right">Harga Satuan</th>
-            <th className="py-2 px-2 text-right">Diskon</th>
-            <th className="py-2 px-2 text-right">Subtotal</th>
+            <th className="py-2 px-2">{t('common.unit')}</th>
+            <th className="py-2 px-2 text-right">{bi('Harga Satuan', 'Unit Price')}</th>
+            <th className="py-2 px-2 text-right">{t('common.discount')}</th>
+            <th className="py-2 px-2 text-right">{t('common.subtotal')}</th>
           </tr>
         </thead>
         <tbody>
