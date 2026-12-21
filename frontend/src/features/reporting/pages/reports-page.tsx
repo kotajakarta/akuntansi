@@ -4,11 +4,13 @@ import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, RotateCcw, Scale 
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/page-header';
 import { FormField, PermissionGate } from '@/components/shared/shared';
+import { TranslatedText } from '@/components/shared/translated-text';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge, Card, Skeleton } from '@/components/ui/primitives';
 import { ApiError, apiDownloadCsv, apiGet } from '@/lib/api-client';
 import { formatCurrency } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 import { hasPermission } from '@/lib/permissions';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -30,6 +32,7 @@ interface TrialBalanceReport {
 }
 
 export default function ReportsPage(): ReactNode {
+  const { t } = useT();
   const roles = useAuthStore((s) => s.user?.roles);
   const canReadFinance = hasPermission(roles, 'finance.read');
 
@@ -54,9 +57,9 @@ export default function ReportsPage(): ReactNode {
     setDownloading(key);
     try {
       await apiDownloadCsv(path, filename, withDate ? { from: from || undefined, to: to || undefined } : undefined);
-      toast.success(`${filename} berhasil diunduh`);
+      toast.success(`${filename} downloaded`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Gagal mengunduh file CSV');
+      toast.error(err instanceof ApiError ? err.message : t('common.errorGeneric'));
     } finally {
       setDownloading(null);
     }
@@ -67,18 +70,15 @@ export default function ReportsPage(): ReactNode {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Pusat Laporan & Export"
-        description="Unduh laporan CSV siap olah Excel/Coretax dan pantau Neraca Saldo (Trial Balance) secara real-time."
-      />
+      <PageHeader title={t('reports.title')} description={t('reports.desc')} />
 
       {/* Filter Periode */}
       <Card className="p-4">
         <div className="flex flex-wrap items-end gap-3">
-          <FormField id="rep-from" label="Dari Tanggal" className="w-full sm:w-52">
+          <FormField id="rep-from" label={t('common.fromDate')} className="w-full sm:w-52">
             <Input id="rep-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           </FormField>
-          <FormField id="rep-to" label="Sampai Tanggal" className="w-full sm:w-52">
+          <FormField id="rep-to" label={t('common.toDate')} className="w-full sm:w-52">
             <Input id="rep-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </FormField>
           {(from || to) && (
@@ -91,7 +91,7 @@ export default function ReportsPage(): ReactNode {
               }}
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Reset Periode
+              {t('reports.resetPeriod')}
             </Button>
           )}
         </div>
@@ -105,10 +105,8 @@ export default function ReportsPage(): ReactNode {
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-muted text-primary">
                 <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
               </div>
-              <h3 className="mt-3 text-sm font-semibold text-fg">Laporan Stok</h3>
-              <p className="mt-1 text-xs leading-relaxed text-fg-muted">
-                Saldo fisik, reservasi, tersedia, HPP rata-rata, dan valuasi per gudang.
-              </p>
+              <h3 className="mt-3 text-sm font-semibold text-fg">{t('reports.stockCardTitle')}</h3>
+              <p className="mt-1 text-xs leading-relaxed text-fg-muted">{t('reports.stockCardDesc')}</p>
             </div>
             <Button
               className="mt-4 w-full"
@@ -118,7 +116,7 @@ export default function ReportsPage(): ReactNode {
               onClick={() => handleDownload('stock', '/reporting/exports/stock.csv', 'laporan-stok.csv', false)}
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              Unduh CSV Stok
+              {t('reports.stockBtn')}
             </Button>
           </Card>
         </PermissionGate>
@@ -129,10 +127,8 @@ export default function ReportsPage(): ReactNode {
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-subtle text-fg-muted">
                 <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
               </div>
-              <h3 className="mt-3 text-sm font-semibold text-fg">Laporan Penjualan</h3>
-              <p className="mt-1 text-xs leading-relaxed text-fg-muted">
-                Daftar invoice penjualan diposting beserta DPP, PPN, dan status pembayaran.
-              </p>
+              <h3 className="mt-3 text-sm font-semibold text-fg">{t('reports.salesCardTitle')}</h3>
+              <p className="mt-1 text-xs leading-relaxed text-fg-muted">{t('reports.salesCardDesc')}</p>
             </div>
             <Button
               className="mt-4 w-full"
@@ -142,7 +138,7 @@ export default function ReportsPage(): ReactNode {
               onClick={() => handleDownload('sales', '/reporting/exports/sales.csv', 'laporan-penjualan.csv', true)}
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              Unduh CSV Penjualan
+              {t('reports.salesBtn')}
             </Button>
           </Card>
         </PermissionGate>
@@ -153,10 +149,8 @@ export default function ReportsPage(): ReactNode {
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-subtle text-fg-muted">
                 <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
               </div>
-              <h3 className="mt-3 text-sm font-semibold text-fg">Laporan Pembelian</h3>
-              <p className="mt-1 text-xs leading-relaxed text-fg-muted">
-                Daftar tagihan supplier diposting beserta nilai PPN masukan.
-              </p>
+              <h3 className="mt-3 text-sm font-semibold text-fg">{t('reports.purchasesCardTitle')}</h3>
+              <p className="mt-1 text-xs leading-relaxed text-fg-muted">{t('reports.purchasesCardDesc')}</p>
             </div>
             <Button
               className="mt-4 w-full"
@@ -166,7 +160,7 @@ export default function ReportsPage(): ReactNode {
               onClick={() => handleDownload('purchases', '/reporting/exports/purchases.csv', 'laporan-pembelian.csv', true)}
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              Unduh CSV Pembelian
+              {t('reports.purchasesBtn')}
             </Button>
           </Card>
         </PermissionGate>
@@ -177,10 +171,8 @@ export default function ReportsPage(): ReactNode {
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-subtle text-fg-muted">
                 <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
               </div>
-              <h3 className="mt-3 text-sm font-semibold text-fg">Export Coretax (PPN)</h3>
-              <p className="mt-1 text-xs leading-relaxed text-fg-muted">
-                Format Faktur Pajak Keluaran siap impor ke sistem DJP Coretax.
-              </p>
+              <h3 className="mt-3 text-sm font-semibold text-fg">{t('reports.coretaxCardTitle')}</h3>
+              <p className="mt-1 text-xs leading-relaxed text-fg-muted">{t('reports.coretaxCardDesc')}</p>
             </div>
             <Button
               className="mt-4 w-full"
@@ -190,7 +182,7 @@ export default function ReportsPage(): ReactNode {
               onClick={() => handleDownload('coretax', '/reporting/exports/coretax.csv', 'coretax-keluaran.csv', true)}
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              Unduh CSV Coretax
+              {t('reports.coretaxBtn')}
             </Button>
           </Card>
         </PermissionGate>
@@ -205,19 +197,19 @@ export default function ReportsPage(): ReactNode {
                 <Scale className="h-4 w-4" aria-hidden="true" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold tracking-[-0.01em] text-fg">Neraca Saldo (Trial Balance)</h2>
-                <p className="text-xs text-fg-muted">Akumulasi jurnal double-entry seluruh transaksi diposting</p>
+                <h2 className="text-sm font-semibold tracking-[-0.01em] text-fg">{t('reports.tbTitle')}</h2>
+                <p className="text-xs text-fg-muted">{t('reports.tbDesc')}</p>
               </div>
             </div>
             {tbQuery.data && (
               <Badge variant={isBalanced ? 'success' : 'destructive'} dot>
                 {isBalanced ? (
                   <>
-                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Seimbang (Balanced)
+                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> {t('reports.balanced')}
                   </>
                 ) : (
                   <>
-                    <AlertCircle className="h-3 w-3" aria-hidden="true" /> Tidak Seimbang
+                    <AlertCircle className="h-3 w-3" aria-hidden="true" /> {t('reports.unbalanced')}
                   </>
                 )}
               </Badge>
@@ -227,25 +219,27 @@ export default function ReportsPage(): ReactNode {
           {tbQuery.isLoading ? (
             <Skeleton className="h-64 w-full rounded-lg" />
           ) : (tbQuery.data?.rows ?? []).length === 0 ? (
-            <p className="py-10 text-center text-xs text-fg-muted">Belum ada jurnal diposting pada periode ini.</p>
+            <p className="py-10 text-center text-xs text-fg-muted">{t('reports.tbEmpty')}</p>
           ) : (
             <div className="table-wrapper">
               <table className="w-full text-left text-[13px]">
                 <thead className="bg-surface-subtle/75 text-[11px] font-semibold uppercase tracking-[0.05em] text-fg-subtle">
                   <tr>
-                    <th className="border-b border-border px-4 py-2.5">Kode</th>
-                    <th className="border-b border-border px-4 py-2.5">Nama Akun</th>
-                    <th className="border-b border-border px-4 py-2.5">Tipe</th>
-                    <th className="border-b border-border px-4 py-2.5 text-right">Debit</th>
-                    <th className="border-b border-border px-4 py-2.5 text-right">Kredit</th>
-                    <th className="border-b border-border px-4 py-2.5 text-right">Saldo</th>
+                    <th className="border-b border-border px-4 py-2.5">{t('common.code')}</th>
+                    <th className="border-b border-border px-4 py-2.5">{t('reports.accountName')}</th>
+                    <th className="border-b border-border px-4 py-2.5">{t('reports.type')}</th>
+                    <th className="border-b border-border px-4 py-2.5 text-right">{t('reports.debit')}</th>
+                    <th className="border-b border-border px-4 py-2.5 text-right">{t('reports.credit')}</th>
+                    <th className="border-b border-border px-4 py-2.5 text-right">{t('reports.balance')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/70">
                   {(tbQuery.data?.rows ?? []).map((row) => (
                     <tr key={row.accountId} className="transition-colors hover:bg-surface-subtle/60">
                       <td className="px-4 py-2.5 font-mono text-xs font-medium text-fg">{row.code}</td>
-                      <td className="px-4 py-2.5 font-medium text-fg">{row.name}</td>
+                      <td className="px-4 py-2.5 font-medium text-fg">
+                        <TranslatedText text={row.name} />
+                      </td>
                       <td className="px-4 py-2.5 text-xs text-fg-muted">{row.type}</td>
                       <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums">{formatCurrency(row.debit)}</td>
                       <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums">{formatCurrency(row.credit)}</td>
@@ -258,7 +252,7 @@ export default function ReportsPage(): ReactNode {
                 <tfoot>
                   <tr className="border-t-2 border-border bg-surface-subtle/75 font-semibold">
                     <td colSpan={3} className="px-4 py-3 text-right text-xs uppercase tracking-wider text-fg-muted">
-                      Total
+                      {t('common.total')}
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
                       {formatCurrency(tbQuery.data?.totalDebit ?? '0')}

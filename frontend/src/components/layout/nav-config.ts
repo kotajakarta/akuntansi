@@ -23,82 +23,83 @@ import {
   Warehouse,
   type LucideIcon,
 } from 'lucide-react';
+import type { TranslationKey } from '@/lib/i18n/translations';
 import type { Permission } from '@/lib/permissions';
 
 export type NavItem = {
-  label: string;
+  labelKey: TranslationKey;
   to: string;
   icon: LucideIcon;
   permission?: Permission;
 };
 
 export type NavGroup = {
-  title: string;
+  titleKey: TranslationKey;
   items: NavItem[];
 };
 
 export const NAV_GROUPS: readonly NavGroup[] = [
   {
-    title: 'Ringkasan',
+    titleKey: 'nav.group.overview',
     items: [
-      { label: 'Dashboard', to: '/', icon: LayoutDashboard },
-      { label: 'Laporan & Export', to: '/reports', icon: BarChart3, permission: 'reporting.read' },
+      { labelKey: 'nav.dashboard', to: '/', icon: LayoutDashboard },
+      { labelKey: 'nav.reports', to: '/reports', icon: BarChart3, permission: 'reporting.read' },
     ],
   },
   {
-    title: 'Master Data',
+    titleKey: 'nav.group.master',
     items: [
-      { label: 'Produk', to: '/master/products', icon: Package, permission: 'master.read' },
-      { label: 'Kategori', to: '/master/categories', icon: FolderTree, permission: 'master.read' },
-      { label: 'Satuan (UOM)', to: '/master/uoms', icon: Ruler, permission: 'master.read' },
-      { label: 'Gudang', to: '/master/warehouses', icon: Warehouse, permission: 'master.read' },
-      { label: 'Supplier', to: '/master/suppliers', icon: Building2, permission: 'master.read' },
-      { label: 'Customer', to: '/master/customers', icon: Users, permission: 'master.read' },
-      { label: 'Daftar Harga', to: '/master/price-lists', icon: Tags, permission: 'master.read' },
-      { label: 'Tarif Pajak', to: '/master/tax-rates', icon: Percent, permission: 'master.read' },
+      { labelKey: 'nav.products', to: '/master/products', icon: Package, permission: 'master.read' },
+      { labelKey: 'nav.categories', to: '/master/categories', icon: FolderTree, permission: 'master.read' },
+      { labelKey: 'nav.uoms', to: '/master/uoms', icon: Ruler, permission: 'master.read' },
+      { labelKey: 'nav.warehouses', to: '/master/warehouses', icon: Warehouse, permission: 'master.read' },
+      { labelKey: 'nav.suppliers', to: '/master/suppliers', icon: Building2, permission: 'master.read' },
+      { labelKey: 'nav.customers', to: '/master/customers', icon: Users, permission: 'master.read' },
+      { labelKey: 'nav.priceLists', to: '/master/price-lists', icon: Tags, permission: 'master.read' },
+      { labelKey: 'nav.taxRates', to: '/master/tax-rates', icon: Percent, permission: 'master.read' },
     ],
   },
   {
-    title: 'Persediaan',
+    titleKey: 'nav.group.inventory',
     items: [
-      { label: 'Saldo & Kartu Stok', to: '/inventory/balances', icon: Boxes, permission: 'inventory.read' },
-      { label: 'Stock Opname', to: '/inventory/adjustments', icon: ClipboardCheck, permission: 'inventory.read' },
-      { label: 'Transfer Gudang', to: '/inventory/transfers', icon: ArrowLeftRight, permission: 'inventory.read' },
+      { labelKey: 'nav.balances', to: '/inventory/balances', icon: Boxes, permission: 'inventory.read' },
+      { labelKey: 'nav.adjustments', to: '/inventory/adjustments', icon: ClipboardCheck, permission: 'inventory.read' },
+      { labelKey: 'nav.transfers', to: '/inventory/transfers', icon: ArrowLeftRight, permission: 'inventory.read' },
     ],
   },
   {
-    title: 'Pembelian',
+    titleKey: 'nav.group.purchasing',
     items: [
-      { label: 'Purchase Order', to: '/purchasing/orders', icon: ShoppingCart, permission: 'purchasing.read' },
-      { label: 'Penerimaan (GRN)', to: '/purchasing/receipts', icon: Truck, permission: 'purchasing.read' },
-      { label: 'Tagihan Supplier', to: '/purchasing/bills', icon: Receipt, permission: 'purchasing.read' },
+      { labelKey: 'nav.purchaseOrders', to: '/purchasing/orders', icon: ShoppingCart, permission: 'purchasing.read' },
+      { labelKey: 'nav.goodsReceipts', to: '/purchasing/receipts', icon: Truck, permission: 'purchasing.read' },
+      { labelKey: 'nav.supplierBills', to: '/purchasing/bills', icon: Receipt, permission: 'purchasing.read' },
     ],
   },
   {
-    title: 'Penjualan',
+    titleKey: 'nav.group.sales',
     items: [
-      { label: 'Sales Order', to: '/sales/orders', icon: FileSpreadsheet, permission: 'sales.read' },
-      { label: 'Surat Jalan', to: '/sales/deliveries', icon: Truck, permission: 'sales.read' },
-      { label: 'Invoice Penjualan', to: '/sales/invoices', icon: FileText, permission: 'sales.read' },
-      { label: 'Retur Penjualan', to: '/sales/returns', icon: RotateCcw, permission: 'sales.read' },
+      { labelKey: 'nav.salesOrders', to: '/sales/orders', icon: FileSpreadsheet, permission: 'sales.read' },
+      { labelKey: 'nav.deliveryOrders', to: '/sales/deliveries', icon: Truck, permission: 'sales.read' },
+      { labelKey: 'nav.salesInvoices', to: '/sales/invoices', icon: FileText, permission: 'sales.read' },
+      { labelKey: 'nav.salesReturns', to: '/sales/returns', icon: RotateCcw, permission: 'sales.read' },
     ],
   },
   {
-    title: 'Keuangan',
+    titleKey: 'nav.group.finance',
     items: [
-      { label: 'Kas & Bank', to: '/finance/cash-bank', icon: Wallet, permission: 'finance.read' },
-      { label: 'Pembayaran AP/AR', to: '/finance/payments', icon: CreditCard, permission: 'finance.read' },
+      { labelKey: 'nav.cashBank', to: '/finance/cash-bank', icon: Wallet, permission: 'finance.read' },
+      { labelKey: 'nav.payments', to: '/finance/payments', icon: CreditCard, permission: 'finance.read' },
     ],
   },
   {
-    title: 'Pengaturan',
+    titleKey: 'nav.group.settings',
     items: [
-      { label: 'Perusahaan', to: '/settings/company', icon: Settings, permission: 'settings.read' },
-      { label: 'Pengguna', to: '/settings/users', icon: Users, permission: 'users.read' },
+      { labelKey: 'nav.company', to: '/settings/company', icon: Settings, permission: 'settings.read' },
+      { labelKey: 'nav.users', to: '/settings/users', icon: Users, permission: 'users.read' },
     ],
   },
 ];
 
-export const ROUTE_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
-  NAV_GROUPS.flatMap((g) => g.items.map((item) => [item.to, item.label])),
+export const ROUTE_LABEL_KEYS: Readonly<Record<string, TranslationKey>> = Object.fromEntries(
+  NAV_GROUPS.flatMap((g) => g.items.map((item) => [item.to, item.labelKey])),
 );

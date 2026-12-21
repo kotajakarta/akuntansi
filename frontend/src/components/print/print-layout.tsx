@@ -4,6 +4,7 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { apiGet } from '@/lib/api-client';
+import { useT } from '@/lib/i18n/translations';
 
 export type PrintCompanyInfo = {
   name: string;
@@ -40,6 +41,7 @@ export function PrintLayout({
   backTo: string;
   children: ReactNode;
 }): ReactNode {
+  const { t } = useT();
   const navigate = useNavigate();
   const company = usePrintCompany();
 
@@ -48,11 +50,11 @@ export function PrintLayout({
       <div className="print-hidden flex items-center justify-between gap-2">
         <Button variant="outline" size="sm" onClick={() => navigate(backTo)}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Kembali
+          {t('common.back')}
         </Button>
         <Button size="sm" onClick={() => window.print()}>
           <Printer className="h-4 w-4" aria-hidden="true" />
-          Cetak / Simpan PDF
+          {t('common.printPdf')}
         </Button>
       </div>
 

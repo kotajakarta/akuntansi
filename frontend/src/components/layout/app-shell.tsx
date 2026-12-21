@@ -17,11 +17,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { apiGet, apiPost } from '@/lib/api-client';
+import { useT } from '@/lib/i18n/translations';
 import { hasPermission } from '@/lib/permissions';
 import { getRenderedScheme, subscribeThemeSync, toggleColorScheme, type ColorScheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
-import { NAV_GROUPS, ROUTE_LABELS } from './nav-config';
+import { NAV_GROUPS, ROUTE_LABEL_KEYS } from './nav-config';
 
 type CompanyBrief = { name: string };
 
@@ -52,6 +53,7 @@ function saveCollapsedGroups(next: Record<string, boolean>): void {
 }
 
 export function AppShell(): ReactNode {
+  const { t, locale, setLocale } = useT();
   const [collapsed, setCollapsed] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() => loadCollapsedGroups());
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -92,18 +94,20 @@ export function AppShell(): ReactNode {
       ),
     );
     if (activeGroup) {
+      const title = t(activeGroup.titleKey);
       setCollapsedGroups((prev) => {
-        if (!prev[activeGroup.title]) return prev;
-        const next = { ...prev, [activeGroup.title]: false };
+        if (!prev[activeGroup.titleKey] && !prev[title]) return prev;
+        const next = { ...prev, [activeGroup.titleKey]: false, [title]: false };
         saveCollapsedGroups(next);
         return next;
       });
     }
-  }, [location.pathname]);
+  }, [location.pathname, locale]);
 
-  const toggleGroup = (title: string): void => {
+  const toggleGroup = (key: string, title: string): void => {
     setCollapsedGroups((prev) => {
-      const next = { ...prev, [title]: !prev[title] };
+      const current = Boolean(prev[key] ?? prev[title]);
+      const next = { ...prev, [key]: !current, [title]: !current };
       saveCollapsedGroups(next);
       return next;
     });
@@ -111,7 +115,10 @@ export function AppShell(): ReactNode {
 
   const visibleGroups = NAV_GROUPS.map((group) => ({
     ...group,
-    items: group.items.filter((item) => !item.permission || hasPermission(user?.roles, item.permission)),
+    title: t(group.titleKey),
+    items: group.items
+      .filter((item) => !item.permission || hasPermission(user?.roles, item.permission))
+      .map((item) => ({ ...item, label: t(item.labelKey) })),
   })).filter((g) => g.items.length > 0);
 
   const flatItems = visibleGroups.flatMap((g) => g.items.map((item) => ({ ...item, group: g.title })));
@@ -123,7 +130,8 @@ export function AppShell(): ReactNode {
       )
     : flatItems;
 
-  const currentLabel = ROUTE_LABELS[location.pathname] ?? 'Halaman';
+  const routeKey = ROUTE_LABEL_KEYS[location.pathname];
+  const currentLabel = routeKey ? t(routeKey) : t('shell.page');
   const companyName = companyQuery.data?.name ?? 'Mini-ERP';
   const userInitials = (user?.fullName ?? 'U')
     .split(/\s+/)
@@ -161,7 +169,7 @@ export function AppShell(): ReactNode {
             variant="ghost"
             size="icon"
             onClick={() => setCollapsed(true)}
-            aria-label="Perkecil sidebar"
+            aria-label={t('shell.collapseSidebar')}
             className="hidden h-7 w-7 text-fg-subtle hover:text-fg lg:inline-flex"
           >
             <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
@@ -169,19 +177,19 @@ export function AppShell(): ReactNode {
         ) : null}
       </div>
 
-      <nav aria-label="Navigasi utama" className="flex-1 space-y-3.5 overflow-y-auto px-2.5 py-4">
+      <nav aria-label={t('shell.mainNav')} className="flex-1 space-y-3.5 overflow-y-auto px-2.5 py-4">
         {visibleGroups.map((group) => {
-          const isGroupCollapsed = Boolean(collapsedGroups[group.title]);
+          const isGroupCollapsed = Boolean(collapsedGroups[group.titleKey] ?? collapsedGroups[group.title]);
           const hasActiveItem = group.items.some((item) =>
             item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to),
           );
-          const listId = `nav-group-${group.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+          const listId = `nav-group-${group.titleKey.replace(/[^a-z0-9]+/gi, '-')}`;
           return (
-            <div key={group.title}>
+            <div key={group.titleKey}>
               {!isCompact ? (
                 <button
                   type="button"
-                  onClick={() => toggleGroup(group.title)}
+                  onClick={() => toggleGroup(group.titleKey, group.title)}
                   aria-expanded={!isGroupCollapsed}
                   aria-controls={listId}
                   className={cn(
@@ -240,7 +248,7 @@ export function AppShell(): ReactNode {
             variant="ghost"
             size="icon"
             onClick={() => setCollapsed(false)}
-            aria-label="Perluas sidebar"
+            aria-label={t('shell.expandSidebar')}
             className="mx-auto flex h-9 w-9"
           >
             <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
@@ -252,7 +260,7 @@ export function AppShell(): ReactNode {
                 {userInitials || 'U'}
               </div>
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-fg">{user?.fullName ?? 'Pengguna'}</p>
+                <p className="truncate text-xs font-semibold text-fg">{user?.fullName ?? t('shell.userFallback')}</p>
                 <p className="truncate text-[10.5px] text-fg-subtle">{user?.roles.join(', ')}</p>
               </div>
             </div>
@@ -260,8 +268,8 @@ export function AppShell(): ReactNode {
               variant="ghost"
               size="icon"
               onClick={handleLogout}
-              aria-label="Keluar"
-              title="Keluar"
+              aria-label={t('shell.signOut')}
+              title={t('shell.signOut')}
               className="h-7 w-7 shrink-0 text-fg-subtle hover:text-destructive"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
@@ -314,7 +322,7 @@ export function AppShell(): ReactNode {
             </Button>
             <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-fg-muted">
               <Link to="/" className="transition-colors hover:text-fg">
-                Beranda
+                {t('shell.home')}
               </Link>
               {location.pathname !== '/' ? (
                 <>
@@ -333,22 +341,50 @@ export function AppShell(): ReactNode {
                 setPaletteOpen(true);
               }}
               className="hidden h-8 items-center gap-3 rounded-lg border border-border bg-surface-subtle/70 px-3 text-xs text-fg-subtle shadow-[var(--shadow-xs)] transition-all hover:border-border-strong hover:bg-surface hover:text-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring sm:inline-flex cursor-pointer"
-              aria-label="Pencarian cepat (Ctrl+K)"
+              aria-label={`${t('shell.quickSearch')} (Ctrl+K)`}
             >
               <span className="inline-flex items-center gap-1.5">
                 <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Cari menu...</span>
+                <span>{t('shell.searchMenu')}</span>
               </span>
               <kbd className="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] font-medium text-fg-subtle shadow-[0_1px_0_var(--border)]">
                 Ctrl K
               </kbd>
             </button>
+            <div
+              role="group"
+              aria-label={t('shell.switchLanguage')}
+              className="inline-flex h-8 items-center rounded-lg border border-border bg-surface-subtle/80 p-0.5 text-[11px] font-semibold"
+            >
+              <button
+                type="button"
+                onClick={() => setLocale('id')}
+                aria-pressed={locale === 'id'}
+                className={cn(
+                  'rounded-md px-2 py-1 transition-all cursor-pointer',
+                  locale === 'id' ? 'bg-surface text-primary shadow-[var(--shadow-xs)]' : 'text-fg-subtle hover:text-fg',
+                )}
+              >
+                ID
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocale('en')}
+                aria-pressed={locale === 'en'}
+                className={cn(
+                  'rounded-md px-2 py-1 transition-all cursor-pointer',
+                  locale === 'en' ? 'bg-surface text-primary shadow-[var(--shadow-xs)]' : 'text-fg-subtle hover:text-fg',
+                )}
+              >
+                EN
+              </button>
+            </div>
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setScheme(toggleColorScheme())}
-              aria-label={scheme === 'dark' ? 'Beralih ke tema terang' : 'Beralih ke tema gelap'}
-              title={scheme === 'dark' ? 'Tema terang' : 'Tema gelap'}
+              aria-label={scheme === 'dark' ? t('shell.switchToLight') : t('shell.switchToDark')}
+              title={scheme === 'dark' ? t('shell.lightTheme') : t('shell.darkTheme')}
             >
               {scheme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
             </Button>
@@ -364,8 +400,8 @@ export function AppShell(): ReactNode {
       <ModalDialog
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
-        title="Pencarian Cepat"
-        description="Lompat langsung ke modul atau halaman"
+        title={t('shell.quickSearch')}
+        description={t('shell.quickSearchDesc')}
         size="sm"
       >
         <div className="space-y-3">
@@ -373,12 +409,12 @@ export function AppShell(): ReactNode {
             autoFocus
             value={paletteQuery}
             onChange={(e) => setPaletteQuery(e.target.value)}
-            placeholder="Ketik nama menu (mis. Produk, Supplier)..."
-            aria-label="Cari menu"
+            placeholder={t('shell.quickSearchPlaceholder')}
+            aria-label={t('shell.searchMenu')}
           />
           <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border">
             {filteredPalette.length === 0 ? (
-              <li className="px-3 py-6 text-center text-xs text-fg-muted">Menu tidak ditemukan.</li>
+              <li className="px-3 py-6 text-center text-xs text-fg-muted">{t('shell.menuNotFound')}</li>
             ) : (
               filteredPalette.map((item) => {
                 const Icon = item.icon;

@@ -3,6 +3,7 @@ import { RotateCcw, Search, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useT } from '@/lib/i18n/translations';
 import { useDebouncedValue } from '@/lib/utils';
 
 export type ListParams = {
@@ -103,7 +104,7 @@ export function useListParams(defaults: { sortBy?: string; sortOrder?: 'asc' | '
 export function DataTableToolbar({
   searchValue,
   onSearchChange,
-  searchPlaceholder = 'Cari...',
+  searchPlaceholder,
   hasActiveFilter,
   onReset,
   children,
@@ -115,6 +116,8 @@ export function DataTableToolbar({
   onReset?: () => void;
   children?: ReactNode;
 }): ReactNode {
+  const { t } = useT();
+  const placeholder = searchPlaceholder ?? t('common.search');
   const [local, setLocal] = useState(searchValue);
   const debounced = useDebouncedValue(local, 300);
 
@@ -136,8 +139,8 @@ export function DataTableToolbar({
           type="search"
           value={local}
           onChange={(e) => setLocal(e.target.value)}
-          placeholder={searchPlaceholder}
-          aria-label={searchPlaceholder}
+          placeholder={placeholder}
+          aria-label={placeholder}
           enterKeyHint="search"
           className="pl-9 pr-8"
         />
@@ -148,7 +151,7 @@ export function DataTableToolbar({
               setLocal('');
               onSearchChange('');
             }}
-            aria-label="Hapus pencarian"
+            aria-label={t('table.clearSearch')}
             className="absolute right-2.5 top-2.5 rounded p-0.5 text-fg-subtle transition-colors hover:text-fg cursor-pointer"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -159,7 +162,7 @@ export function DataTableToolbar({
       {hasActiveFilter && onReset ? (
         <Button variant="ghost" size="sm" onClick={onReset} className="ml-auto text-fg-subtle hover:text-fg">
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          Reset
+          {t('common.reset')}
         </Button>
       ) : null}
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { useT } from '@/lib/i18n/translations';
 import { Button } from './button';
 
 export type ConfirmDialogProps = {
@@ -24,11 +25,12 @@ export function ConfirmDialog({
   onConfirm,
   title,
   description,
-  confirmLabel = 'Hapus',
-  cancelLabel = 'Batal',
+  confirmLabel,
+  cancelLabel,
   destructive = true,
   loading = false,
 }: ConfirmDialogProps): ReactNode {
+  const { t } = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -77,10 +79,10 @@ export function ConfirmDialog({
         </div>
         <div className="mt-6 flex items-center justify-end gap-2">
           <Button variant="outline" onClick={onClose} autoFocus disabled={loading}>
-            {cancelLabel}
+            {cancelLabel ?? t('common.cancel')}
           </Button>
           <Button variant={destructive ? 'destructive' : 'primary'} onClick={onConfirm} loading={loading}>
-            {confirmLabel}
+            {confirmLabel ?? t('common.delete')}
           </Button>
         </div>
       </div>

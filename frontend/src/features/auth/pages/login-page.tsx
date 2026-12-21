@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { CheckCircle2, Eye, EyeOff, ShieldCheck } from 'lucide-react';
@@ -9,29 +9,30 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, Label } from '@/components/ui/primitives';
 import { ApiError, apiPost } from '@/lib/api-client';
+import { useT } from '@/lib/i18n/translations';
+import { cn } from '@/lib/utils';
 import { useAuthStore, type AuthUser } from '@/stores/auth.store';
 
-const loginSchema = z.object({
-  username: z.string().trim().min(1, 'Username wajib diisi'),
-  password: z.string().min(1, 'Password wajib diisi'),
-});
-
-type LoginFormValues = z.infer<typeof loginSchema>;
+type LoginFormValues = { username: string; password: string };
 type LoginPayload = { accessToken: string; expiresIn: number; user: AuthUser };
 
-const ENTERPRISE_HIGHLIGHTS = [
-  'Immutable Stock Ledger & proteksi anti-overselling atomik',
-  'Jurnal akuntansi double-entry otomatis (Moving Average HPP)',
-  'RBAC granular 6 role, audit trail lengkap & export Coretax',
-] as const;
-
 export function LoginPage(): ReactNode {
+  const { t, locale, setLocale } = useT();
   const [showPassword, setShowPassword] = useState(false);
   const accessToken = useAuthStore((s) => s.accessToken);
   const setSession = useAuthStore((s) => s.setSession);
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
+
+  const loginSchema = useMemo(
+    () =>
+      z.object({
+        username: z.string().trim().min(1, t('auth.usernameRequired')),
+        password: z.string().min(1, t('auth.passwordRequired')),
+      }),
+    [locale],
+  );
 
   const {
     register,
@@ -59,12 +60,44 @@ export function LoginPage(): ReactNode {
     loginMutation.error instanceof ApiError
       ? loginMutation.error.message
       : loginMutation.error
-        ? 'Gagal terhubung ke server. Coba lagi.'
+        ? t('auth.serverError')
         : null;
 
+  const highlights = [t('auth.highlight1'), t('auth.highlight2'), t('auth.highlight3')];
+
   return (
-    <div className="grid min-h-dvh bg-bg lg:grid-cols-12">
-      {/* Left Brand Panel — Stripe-style Deep Navy Slate */}
+    <div className="relative grid min-h-dvh bg-bg lg:grid-cols-12">
+      {/* Language Switcher top-right */}
+      <div
+        role="group"
+        aria-label={t('shell.switchLanguage')}
+        className="absolute right-4 top-4 z-10 inline-flex h-8 items-center rounded-lg border border-border bg-surface p-0.5 text-[11px] font-semibold shadow-[var(--shadow-xs)]"
+      >
+        <button
+          type="button"
+          onClick={() => setLocale('id')}
+          aria-pressed={locale === 'id'}
+          className={cn(
+            'rounded-md px-2.5 py-1 transition-all cursor-pointer',
+            locale === 'id' ? 'bg-primary-muted text-primary' : 'text-fg-subtle hover:text-fg',
+          )}
+        >
+          ID
+        </button>
+        <button
+          type="button"
+          onClick={() => setLocale('en')}
+          aria-pressed={locale === 'en'}
+          className={cn(
+            'rounded-md px-2.5 py-1 transition-all cursor-pointer',
+            locale === 'en' ? 'bg-primary-muted text-primary' : 'text-fg-subtle hover:text-fg',
+          )}
+        >
+          EN
+        </button>
+      </div>
+
+      {/* Left Brand Panel */}
       <div className="relative hidden flex-col justify-between overflow-hidden bg-[#0a2540] p-12 text-white lg:col-span-5 lg:flex">
         <div
           className="pointer-events-none absolute -top-24 -left-24 h-96 w-96 rounded-full bg-[#635bff]/25 blur-3xl"
@@ -86,14 +119,10 @@ export function LoginPage(): ReactNode {
         </div>
 
         <div className="relative space-y-6">
-          <h2 className="text-3xl font-semibold leading-tight tracking-[-0.025em]">
-            Kendali penuh operasional & keuangan dalam satu platform.
-          </h2>
-          <p className="text-sm leading-relaxed text-slate-300">
-            Dirancang dengan ketelitian akuntansi enterprise, pelacakan stok real-time multi-gudang, dan pelaporan pajak siap pakai.
-          </p>
+          <h2 className="text-3xl font-semibold leading-tight tracking-[-0.025em]">{t('auth.heroTitle')}</h2>
+          <p className="text-sm leading-relaxed text-slate-300">{t('auth.heroDesc')}</p>
           <ul className="space-y-3 pt-2">
-            {ENTERPRISE_HIGHLIGHTS.map((text) => (
+            {highlights.map((text) => (
               <li key={text} className="flex items-start gap-2.5 text-[13px] text-slate-200">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#7a73ff]" aria-hidden="true" />
                 <span>{text}</span>
@@ -104,7 +133,7 @@ export function LoginPage(): ReactNode {
 
         <div className="relative flex items-center gap-2 text-xs text-slate-400">
           <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-          <span>Dilindungi autentikasi JWT + HttpOnly Refresh Cookie & Audit Log</span>
+          <span>{t('auth.securityNote')}</span>
         </div>
       </div>
 
@@ -115,8 +144,8 @@ export function LoginPage(): ReactNode {
             <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-[#635bff] to-[#4f46e5] text-xs font-bold text-white shadow-[0_2px_8px_rgb(99_91_255/0.35)] lg:hidden">
               ERP
             </div>
-            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-fg">Masuk ke Mini-ERP</h1>
-            <p className="text-[13px] text-fg-muted">Gunakan akun perusahaan Anda untuk melanjutkan</p>
+            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-fg">{t('auth.title')}</h1>
+            <p className="text-[13px] text-fg-muted">{t('auth.subtitle')}</p>
           </div>
 
           <Card className="p-6 sm:p-7">
@@ -132,7 +161,7 @@ export function LoginPage(): ReactNode {
 
               <div className="space-y-1.5">
                 <Label htmlFor="username" className="block">
-                  Username
+                  {t('auth.username')}
                 </Label>
                 <Input
                   id="username"
@@ -156,7 +185,7 @@ export function LoginPage(): ReactNode {
 
               <div className="space-y-1.5">
                 <Label htmlFor="current-password" className="block">
-                  Password
+                  {t('auth.password')}
                 </Label>
                 <div className="relative">
                   <Input
@@ -171,7 +200,7 @@ export function LoginPage(): ReactNode {
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                     className="absolute right-2.5 top-2.5 rounded p-1 text-fg-subtle transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
@@ -185,7 +214,7 @@ export function LoginPage(): ReactNode {
               </div>
 
               <Button type="submit" loading={loginMutation.isPending} className="h-10 w-full">
-                Masuk
+                {t('auth.signIn')}
               </Button>
             </form>
           </Card>

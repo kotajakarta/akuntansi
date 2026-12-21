@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { AlertCircle, Inbox, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge, Label } from '@/components/ui/primitives';
+import { useT } from '@/lib/i18n/translations';
 import { hasPermission, type Permission } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
@@ -30,20 +31,21 @@ export function EmptyState({
 }
 
 export function ErrorState({
-  message = 'Terjadi kesalahan saat memuat data.',
+  message,
   onRetry,
 }: {
   message?: string;
   onRetry?: () => void;
 }): ReactNode {
+  const { t } = useT();
   return (
     <div className="flex flex-col items-center justify-center rounded-md border border-destructive/30 bg-destructive-muted/40 px-6 py-10 text-center">
       <AlertCircle className="h-6 w-6 text-destructive" aria-hidden="true" />
-      <p className="mt-2 text-sm font-medium text-fg">{message}</p>
+      <p className="mt-2 text-sm font-medium text-fg">{message ?? t('common.errorGeneric')}</p>
       {onRetry ? (
         <Button variant="outline" size="sm" onClick={onRetry} className="mt-3">
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-          Coba lagi
+          {t('common.retry')}
         </Button>
       ) : null}
     </div>
@@ -51,7 +53,12 @@ export function ErrorState({
 }
 
 export function ActiveBadge({ active }: { active: boolean }): ReactNode {
-  return <Badge variant={active ? 'success' : 'neutral'}>{active ? 'Aktif' : 'Nonaktif'}</Badge>;
+  const { t } = useT();
+  return (
+    <Badge variant={active ? 'success' : 'neutral'} dot>
+      {active ? t('common.active') : t('common.inactive')}
+    </Badge>
+  );
 }
 
 export function PermissionGate({

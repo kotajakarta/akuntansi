@@ -1,42 +1,45 @@
 import type { ReactNode } from 'react';
 import { Badge, type BadgeVariant } from '@/components/ui/primitives';
+import { useT, type TranslationKey } from '@/lib/i18n/translations';
 
-const DOC_STATUS_MAP: Record<string, { label: string; variant: BadgeVariant }> = {
-  DRAFT: { label: 'Draft', variant: 'neutral' },
-  SUBMITTED: { label: 'Diajukan', variant: 'info' },
-  APPROVED: { label: 'Disetujui', variant: 'primary' },
-  CONFIRMED: { label: 'Dikonfirmasi', variant: 'primary' },
-  IN_TRANSIT: { label: 'Dalam Pengiriman', variant: 'warning' },
-  PARTIALLY_RECEIVED: { label: 'Diterima Sebagian', variant: 'warning' },
-  RECEIVED: { label: 'Diterima', variant: 'success' },
-  PARTIALLY_SHIPPED: { label: 'Dikirim Sebagian', variant: 'warning' },
-  SHIPPED: { label: 'Terkirim', variant: 'info' },
-  COMPLETED: { label: 'Selesai', variant: 'success' },
-  POSTED: { label: 'Diposting', variant: 'success' },
-  REJECTED: { label: 'Ditolak', variant: 'destructive' },
-  CANCELLED: { label: 'Dibatalkan', variant: 'destructive' },
+const DOC_STATUS_MAP: Record<string, { labelKey: TranslationKey; variant: BadgeVariant }> = {
+  DRAFT: { labelKey: 'status.DRAFT', variant: 'neutral' },
+  SUBMITTED: { labelKey: 'status.SUBMITTED', variant: 'info' },
+  APPROVED: { labelKey: 'status.APPROVED', variant: 'primary' },
+  CONFIRMED: { labelKey: 'status.CONFIRMED', variant: 'primary' },
+  IN_TRANSIT: { labelKey: 'status.IN_TRANSIT', variant: 'warning' },
+  PARTIALLY_RECEIVED: { labelKey: 'status.PARTIALLY_RECEIVED', variant: 'warning' },
+  RECEIVED: { labelKey: 'status.RECEIVED', variant: 'success' },
+  PARTIALLY_SHIPPED: { labelKey: 'status.PARTIALLY_SHIPPED', variant: 'warning' },
+  SHIPPED: { labelKey: 'status.SHIPPED', variant: 'info' },
+  COMPLETED: { labelKey: 'status.COMPLETED', variant: 'success' },
+  POSTED: { labelKey: 'status.POSTED', variant: 'success' },
+  REJECTED: { labelKey: 'status.REJECTED', variant: 'destructive' },
+  CANCELLED: { labelKey: 'status.CANCELLED', variant: 'destructive' },
 };
 
-const PAY_STATUS_MAP: Record<string, { label: string; variant: BadgeVariant }> = {
-  UNPAID: { label: 'Belum Lunas', variant: 'destructive' },
-  PARTIAL: { label: 'Sebagian', variant: 'warning' },
-  PAID: { label: 'Lunas', variant: 'success' },
+const PAY_STATUS_MAP: Record<string, { labelKey: TranslationKey; variant: BadgeVariant }> = {
+  UNPAID: { labelKey: 'status.UNPAID', variant: 'destructive' },
+  PARTIAL: { labelKey: 'status.PARTIAL', variant: 'warning' },
+  PAID: { labelKey: 'status.PAID', variant: 'success' },
 };
 
 export function DocStatusBadge({ status }: { status: string }): ReactNode {
-  const cfg = DOC_STATUS_MAP[status] ?? { label: status, variant: 'neutral' as const };
+  const { t } = useT();
+  const cfg = DOC_STATUS_MAP[status];
   return (
-    <Badge variant={cfg.variant} dot>
-      {cfg.label}
+    <Badge variant={cfg?.variant ?? 'neutral'} dot>
+      {cfg ? t(cfg.labelKey) : status}
     </Badge>
   );
 }
 
 export function PaymentStatusBadge({ status }: { status: string }): ReactNode {
-  const cfg = PAY_STATUS_MAP[status] ?? { label: status, variant: 'neutral' as const };
+  const { t } = useT();
+  const cfg = PAY_STATUS_MAP[status];
   return (
-    <Badge variant={cfg.variant} dot>
-      {cfg.label}
+    <Badge variant={cfg?.variant ?? 'neutral'} dot>
+      {cfg ? t(cfg.labelKey) : status}
     </Badge>
   );
 }

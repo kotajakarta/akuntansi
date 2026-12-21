@@ -10,6 +10,7 @@ import { EmptyState, ErrorState } from '@/components/shared/shared';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/primitives';
 import type { PageMeta } from '@/lib/api-client';
+import { useT } from '@/lib/i18n/translations';
 import { cn } from '@/lib/utils';
 
 export type DataTableProps<TData> = {
@@ -43,12 +44,13 @@ export function DataTable<TData>({
   sortBy,
   sortOrder,
   onSortChange,
-  emptyTitle = 'Belum ada data',
-  emptyDescription = 'Data akan muncul di sini setelah ditambahkan.',
+  emptyTitle,
+  emptyDescription,
   emptyAction,
   hasActiveFilter = false,
   onResetFilter,
 }: DataTableProps<TData>): ReactNode {
+  const { t } = useT();
   const table = useReactTable({
     data,
     columns,
@@ -58,27 +60,33 @@ export function DataTable<TData>({
   });
 
   if (error) {
-    return <ErrorState message={error.message || 'Gagal memuat data.'} onRetry={onRetry} />;
+    return <ErrorState message={error.message || t('common.errorGeneric')} onRetry={onRetry} />;
   }
 
   if (!isLoading && data.length === 0) {
     if (hasActiveFilter) {
       return (
         <EmptyState
-          title="Tidak ada hasil yang cocok"
-          description="Coba ubah kata kunci pencarian atau reset filter yang aktif."
+          title={t('common.noMatchTitle')}
+          description={t('common.noMatchDesc')}
           action={
             onResetFilter ? (
               <Button variant="outline" size="sm" onClick={onResetFilter}>
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                Reset filter
+                {t('common.resetFilter')}
               </Button>
             ) : undefined
           }
         />
       );
     }
-    return <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />;
+    return (
+      <EmptyState
+        title={emptyTitle ?? t('common.emptyTitle')}
+        description={emptyDescription ?? t('common.emptyDesc')}
+        action={emptyAction}
+      />
+    );
   }
 
   return (
@@ -167,8 +175,9 @@ export function DataTable<TData>({
       {meta && onPageChange ? (
         <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-fg-muted">
           <span className="tabular-nums">
-            Halaman <strong className="font-semibold text-fg">{meta.page}</strong> dari{' '}
-            <strong className="font-semibold text-fg">{Math.max(1, meta.totalPages)}</strong> · {meta.total} data
+            {t('table.pageInfo')} <strong className="font-semibold text-fg">{meta.page}</strong> {t('table.of')}{' '}
+            <strong className="font-semibold text-fg">{Math.max(1, meta.totalPages)}</strong> · {meta.total}{' '}
+            {t('table.records')}
           </span>
           <div className="flex items-center gap-1.5">
             <Button
@@ -178,7 +187,7 @@ export function DataTable<TData>({
               onClick={() => onPageChange(meta.page - 1)}
             >
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Sebelumnya
+              {t('table.prev')}
             </Button>
             <Button
               variant="outline"
@@ -186,7 +195,7 @@ export function DataTable<TData>({
               disabled={meta.page >= meta.totalPages || isLoading}
               onClick={() => onPageChange(meta.page + 1)}
             >
-              Berikutnya
+              {t('table.next')}
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           </div>
