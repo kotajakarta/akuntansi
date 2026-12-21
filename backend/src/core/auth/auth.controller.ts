@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { ResponseMessage } from '../../common/http/response-message.decorator';
 import { AppConfig } from '../config/app-config';
 import { AuthService } from './auth.service';
+import { AuthenticatedOnly } from './decorators/authenticated-only.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
 import { LoginDto } from './dto/login.dto';
@@ -50,6 +51,7 @@ export class AuthController {
     return null;
   }
 
+  @AuthenticatedOnly()
   @Get('me')
   me(@CurrentUser() user: AuthUser): AuthUser {
     return user;
