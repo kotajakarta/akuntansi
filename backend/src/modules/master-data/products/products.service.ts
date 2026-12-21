@@ -263,18 +263,17 @@ export class ProductsService {
     const barcodes = candidates.filter((b): b is string => typeof b === 'string' && b.length > 0);
     if (barcodes.length === 0) return;
     if (new Set(barcodes).size !== barcodes.length) throw new ConflictException(BARCODE_TAKEN);
-    const [onProducts, onUoms] = await Promise.all([
-      tx.product.count({
-        where: { barcode: { in: barcodes }, deletedAt: null, ...(ownerProductId && !ownerUomId ? { id: { not: ownerProductId } } : {}) },
-      }),
-      tx.productUom.count({
-        where: {
-          barcode: { in: barcodes },
-          product: { deletedAt: null },
-          ...(ownerProductId && ownerUomId ? { NOT: { productId: ownerProductId, uomId: ownerUomId } } : {}),
-        },
-      }),
-    ]);
+    // Berurutan: satu koneksi transaksi tidak boleh menjalankan query paralel.
+    const onProducts = await tx.product.count({
+      where: { barcode: { in: barcodes }, deletedAt: null, ...(ownerProductId && !ownerUomId ? { id: { not: ownerProductId } } : {}) },
+    });
+    const onUoms = await tx.productUom.count({
+      where: {
+        barcode: { in: barcodes },
+        product: { deletedAt: null },
+        ...(ownerProductId && ownerUomId ? { NOT: { productId: ownerProductId, uomId: ownerUomId } } : {}),
+      },
+    });
     if (onProducts > 0 || onUoms > 0) throw new ConflictException(BARCODE_TAKEN);
   }
 }

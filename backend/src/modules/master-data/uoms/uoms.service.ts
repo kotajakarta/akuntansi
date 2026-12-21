@@ -54,10 +54,9 @@ export class UomsService {
   async remove(id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const before = await this.findOne(id, tx);
-      const [asBase, asAlt] = await Promise.all([
-        tx.product.count({ where: { baseUomId: id, deletedAt: null } }),
-        tx.productUom.count({ where: { uomId: id, product: { deletedAt: null } } }),
-      ]);
+      // Berurutan: satu koneksi transaksi tidak boleh menjalankan query paralel.
+      const asBase = await tx.product.count({ where: { baseUomId: id, deletedAt: null } });
+      const asAlt = await tx.productUom.count({ where: { uomId: id, product: { deletedAt: null } } });
       if (asBase > 0 || asAlt > 0) throw new ConflictException('Satuan masih dipakai');
       await tx.uom.update({ where: { id }, data: { deletedAt: new Date(), updatedById: actorId() } });
       await this.audit.record(tx, { action: 'DELETE', entityType: 'Uom', entityId: id, before });

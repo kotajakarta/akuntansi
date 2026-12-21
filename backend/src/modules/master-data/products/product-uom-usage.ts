@@ -6,16 +6,20 @@ import type { Prisma } from '../../../generated/prisma/client';
  */
 export async function isProductUomUsed(tx: Prisma.TransactionClient, productId: string, uomId: string): Promise<boolean> {
   const where = { productId, uomId };
-  const counts = await Promise.all([
-    tx.priceListItem.count({ where }),
-    tx.stockTransferLine.count({ where }),
-    tx.purchaseOrderLine.count({ where }),
-    tx.goodsReceiptLine.count({ where }),
-    tx.supplierBillLine.count({ where }),
-    tx.salesOrderLine.count({ where }),
-    tx.deliveryOrderLine.count({ where }),
-    tx.salesInvoiceLine.count({ where }),
-    tx.salesReturnLine.count({ where }),
-  ]);
-  return counts.some((count) => count > 0);
+  // Berurutan (satu koneksi transaksi) dan berhenti di rujukan pertama.
+  const checks: (() => Promise<number>)[] = [
+    () => tx.priceListItem.count({ where }),
+    () => tx.stockTransferLine.count({ where }),
+    () => tx.purchaseOrderLine.count({ where }),
+    () => tx.goodsReceiptLine.count({ where }),
+    () => tx.supplierBillLine.count({ where }),
+    () => tx.salesOrderLine.count({ where }),
+    () => tx.deliveryOrderLine.count({ where }),
+    () => tx.salesInvoiceLine.count({ where }),
+    () => tx.salesReturnLine.count({ where }),
+  ];
+  for (const check of checks) {
+    if ((await check()) > 0) return true;
+  }
+  return false;
 }

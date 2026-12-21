@@ -70,10 +70,9 @@ export class CustomersService {
   async remove(id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const before = await this.findOne(id, tx);
-      const [orders, invoices] = await Promise.all([
-        tx.salesOrder.count({ where: { customerId: id, deletedAt: null } }),
-        tx.salesInvoice.count({ where: { customerId: id, deletedAt: null } }),
-      ]);
+      // Berurutan: satu koneksi transaksi tidak boleh menjalankan query paralel.
+      const orders = await tx.salesOrder.count({ where: { customerId: id, deletedAt: null } });
+      const invoices = await tx.salesInvoice.count({ where: { customerId: id, deletedAt: null } });
       if (orders > 0 || invoices > 0) throw new ConflictException('Data masih dipakai dokumen');
       await tx.customer.update({ where: { id }, data: { deletedAt: new Date(), updatedById: actorId() } });
       await this.audit.record(tx, { action: 'DELETE', entityType: 'Customer', entityId: id, before });

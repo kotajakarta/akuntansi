@@ -58,10 +58,9 @@ export class CategoriesService {
   async remove(id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const before = await this.findOne(id, tx);
-      const [children, products] = await Promise.all([
-        tx.category.count({ where: { parentId: id, deletedAt: null } }),
-        tx.product.count({ where: { categoryId: id, deletedAt: null } }),
-      ]);
+      // Berurutan: satu koneksi transaksi tidak boleh menjalankan query paralel.
+      const children = await tx.category.count({ where: { parentId: id, deletedAt: null } });
+      const products = await tx.product.count({ where: { categoryId: id, deletedAt: null } });
       if (children > 0 || products > 0) throw new ConflictException('Kategori masih dipakai');
       await tx.category.update({ where: { id }, data: { deletedAt: new Date(), updatedById: actorId() } });
       await this.audit.record(tx, { action: 'DELETE', entityType: 'Category', entityId: id, before });
