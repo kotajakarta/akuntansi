@@ -17,7 +17,9 @@ import { ModalDialog } from '@/components/ui/modal-dialog';
 import { Badge } from '@/components/ui/primitives';
 import { ApiError, apiDelete, apiList, apiPatch, apiPost } from '@/lib/api-client';
 import { useT } from '@/lib/i18n/translations';
+import { TranslatedText } from '@/components/shared/translated-text';
 import { buildPartnerPayload, partnerBaseSchema, TAX_ID_TYPE_LABELS, TAX_ID_TYPES, type TaxIdType } from '../../tax-identity.schema';
+import { PartnerCategoryFilter, PartnerCategoryOptions } from '../../partner-category-field';
 
 export type SupplierItem = {
   id: string;
@@ -32,6 +34,8 @@ export type SupplierItem = {
   taxIdNumber: string | null;
   nitku: string | null;
   isPkp: boolean;
+  partnerCategoryId: string | null;
+  partnerCategory?: { id: string; code: string; name: string } | null;
   paymentTermDays: number;
   isActive: boolean;
 };
@@ -51,9 +55,10 @@ export default function SuppliersPage(): ReactNode {
   const [deleting, setDeleting] = useState<SupplierItem | null>(null);
 
   const isActiveFilter = lp.get('isActive');
+  const categoryFilter = lp.get('partnerCategoryId');
 
   const listQuery = useQuery({
-    queryKey: ['suppliers', 'list', lp.page, lp.limit, lp.search, lp.sortBy, lp.sortOrder, isActiveFilter],
+    queryKey: ['suppliers', 'list', lp.page, lp.limit, lp.search, lp.sortBy, lp.sortOrder, isActiveFilter, categoryFilter],
     queryFn: ({ signal }) =>
       apiList<SupplierItem>(
         '/suppliers',
@@ -64,6 +69,7 @@ export default function SuppliersPage(): ReactNode {
           sortBy: lp.sortBy || 'code',
           sortOrder: lp.sortOrder,
           isActive: isActiveFilter === 'true' ? true : isActiveFilter === 'false' ? false : undefined,
+          partnerCategoryId: categoryFilter || undefined,
         },
         signal,
       ),
@@ -82,6 +88,7 @@ export default function SuppliersPage(): ReactNode {
       taxIdType: '',
       taxIdNumber: '',
       nitku: '',
+      partnerCategoryId: '',
       isPkp: false,
       isActive: true,
       paymentTermDays: 30,
@@ -96,7 +103,7 @@ export default function SuppliersPage(): ReactNode {
         : apiPost<SupplierItem>('/suppliers', payload);
     },
     onSuccess: () => {
-      toast.success(editing ? 'Supplier diperbarui' : 'Supplier ditambahkan');
+      toast.success(editing ? bi('Supplier diperbarui', 'Supplier updated') : bi('Supplier ditambahkan', 'Supplier added'));
       void qc.invalidateQueries({ queryKey: ['suppliers'] });
       setModalOpen(false);
     },
@@ -106,7 +113,7 @@ export default function SuppliersPage(): ReactNode {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiDelete(`/suppliers/${id}`),
     onSuccess: () => {
-      toast.success('Supplier dihapus');
+      toast.success(bi('Supplier dihapus', 'Supplier deleted'));
       void qc.invalidateQueries({ queryKey: ['suppliers'] });
       setDeleting(null);
     },
@@ -114,7 +121,7 @@ export default function SuppliersPage(): ReactNode {
   });
 
   const columns: ColumnDef<SupplierItem, unknown>[] = [
-    { accessorKey: 'code', header: 'Kode', meta: { sortKey: 'code' }, cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.code}</span> },
+    { accessorKey: 'code', header: t('common.code'), meta: { sortKey: 'code' }, cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.code}</span> },
     {
       accessorKey: 'name',
       header: bi('Nama Supplier', 'Supplier Name'),
@@ -124,6 +131,13 @@ export default function SuppliersPage(): ReactNode {
           <p className="font-medium text-fg">{row.original.name}</p>
           <p className="text-xs text-fg-muted">{[row.original.city, row.original.phone].filter(Boolean).join(' · ') || '-'}</p>
         </div>
+      ),
+    },
+    {
+      id: 'category',
+      header: bi('Kategori', 'Category'),
+      cell: ({ row }) => (
+        <span className="text-fg-muted">{row.original.partnerCategory ? <TranslatedText text={row.original.partnerCategory.name} /> : '-'}</span>
       ),
     },
     {
@@ -167,6 +181,7 @@ export default function SuppliersPage(): ReactNode {
                   taxIdType: row.original.taxIdType ?? '',
                   taxIdNumber: row.original.taxIdNumber ?? '',
                   nitku: row.original.nitku ?? '',
+                  partnerCategoryId: row.original.partnerCategoryId ?? '',
                   isPkp: row.original.isPkp,
                   isActive: row.original.isActive,
                   paymentTermDays: row.original.paymentTermDays,
@@ -214,6 +229,7 @@ export default function SuppliersPage(): ReactNode {
                   taxIdType: '',
                   taxIdNumber: '',
                   nitku: '',
+                  partnerCategoryId: '',
                   isPkp: false,
                   isActive: true,
                   paymentTermDays: 30,
@@ -240,6 +256,7 @@ export default function SuppliersPage(): ReactNode {
           <option value="true">{t('common.active')}</option>
           <option value="false">{t('common.inactive')}</option>
         </Select>
+        <PartnerCategoryFilter type="SUPPLIER" value={categoryFilter} onChange={(v) => lp.setParam('partnerCategoryId', v)} />
       </DataTableToolbar>
 
       <DataTable
@@ -281,6 +298,11 @@ export default function SuppliersPage(): ReactNode {
           </div>
           <FormField id="sup-name" label={bi('Nama Supplier', 'Supplier Name')} required error={form.formState.errors.name?.message}>
             <Input id="sup-name" placeholder="PT Sumber Makmur" {...form.register('name')} />
+          </FormField>
+          <FormField id="sup-category" label={bi('Kategori', 'Category')}>
+            <Select id="sup-category" {...form.register('partnerCategoryId')}>
+              <PartnerCategoryOptions type="SUPPLIER" keepId={editing?.partnerCategoryId} />
+            </Select>
           </FormField>
           <div className="grid gap-4 sm:grid-cols-3">
             <FormField id="sup-city" label={bi('Kota', 'City')}>

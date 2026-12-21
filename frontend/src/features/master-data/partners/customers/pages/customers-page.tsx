@@ -21,7 +21,8 @@ import { formatCurrency } from '@/lib/format';
 import { useT } from '@/lib/i18n/translations';
 import type { PriceListItem } from '@/features/master-data/pricing/pages/price-lists-page';
 import { buildPartnerPayload, partnerBaseSchema, TAX_ID_TYPE_LABELS, TAX_ID_TYPES, type PartnerBaseValues, type TaxIdType } from '../../tax-identity.schema';
-import { TranslatedOption } from '@/components/shared/translated-text';
+import { TranslatedOption, TranslatedText } from '@/components/shared/translated-text';
+import { PartnerCategoryFilter, PartnerCategoryOptions } from '../../partner-category-field';
 
 export type CustomerItem = {
   id: string;
@@ -36,6 +37,8 @@ export type CustomerItem = {
   taxIdNumber: string | null;
   nitku: string | null;
   isPkp: boolean;
+  partnerCategoryId: string | null;
+  partnerCategory?: { id: string; code: string; name: string } | null;
   paymentTermDays: number;
   creditLimit: string;
   priceListId: string | null;
@@ -61,9 +64,10 @@ export default function CustomersPage(): ReactNode {
   const [deleting, setDeleting] = useState<CustomerItem | null>(null);
 
   const isActiveFilter = lp.get('isActive');
+  const categoryFilter = lp.get('partnerCategoryId');
 
   const listQuery = useQuery({
-    queryKey: ['customers', 'list', lp.page, lp.limit, lp.search, lp.sortBy, lp.sortOrder, isActiveFilter],
+    queryKey: ['customers', 'list', lp.page, lp.limit, lp.search, lp.sortBy, lp.sortOrder, isActiveFilter, categoryFilter],
     queryFn: ({ signal }) =>
       apiList<CustomerItem>(
         '/customers',
@@ -74,6 +78,7 @@ export default function CustomersPage(): ReactNode {
           sortBy: lp.sortBy || 'code',
           sortOrder: lp.sortOrder,
           isActive: isActiveFilter === 'true' ? true : isActiveFilter === 'false' ? false : undefined,
+          partnerCategoryId: categoryFilter || undefined,
         },
         signal,
       ),
@@ -98,6 +103,7 @@ export default function CustomersPage(): ReactNode {
       taxIdType: '',
       taxIdNumber: '',
       nitku: '',
+      partnerCategoryId: '',
       isPkp: false,
       isActive: true,
     },
@@ -116,7 +122,7 @@ export default function CustomersPage(): ReactNode {
         : apiPost<CustomerItem>('/customers', payload);
     },
     onSuccess: () => {
-      toast.success(editing ? 'Customer diperbarui' : 'Customer ditambahkan');
+      toast.success(editing ? bi('Customer diperbarui', 'Customer updated') : bi('Customer ditambahkan', 'Customer added'));
       void qc.invalidateQueries({ queryKey: ['customers'] });
       setModalOpen(false);
     },
@@ -131,7 +137,7 @@ export default function CustomersPage(): ReactNode {
         priceListId: v.priceListId ? v.priceListId : null,
       }),
     onSuccess: () => {
-      toast.success('Termin & batas kredit diperbarui');
+      toast.success(bi('Termin & batas kredit diperbarui', 'Terms & credit limit updated'));
       void qc.invalidateQueries({ queryKey: ['customers'] });
       setTermsTarget(null);
     },
@@ -141,7 +147,7 @@ export default function CustomersPage(): ReactNode {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiDelete(`/customers/${id}`),
     onSuccess: () => {
-      toast.success('Customer dihapus');
+      toast.success(bi('Customer dihapus', 'Customer deleted'));
       void qc.invalidateQueries({ queryKey: ['customers'] });
       setDeleting(null);
     },
@@ -149,7 +155,7 @@ export default function CustomersPage(): ReactNode {
   });
 
   const columns: ColumnDef<CustomerItem, unknown>[] = [
-    { accessorKey: 'code', header: 'Kode', meta: { sortKey: 'code' }, cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.code}</span> },
+    { accessorKey: 'code', header: t('common.code'), meta: { sortKey: 'code' }, cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.code}</span> },
     {
       accessorKey: 'name',
       header: bi('Nama Customer', 'Customer Name'),
@@ -162,13 +168,20 @@ export default function CustomersPage(): ReactNode {
       ),
     },
     {
+      id: 'category',
+      header: bi('Kategori', 'Category'),
+      cell: ({ row }) => (
+        <span className="text-fg-muted">{row.original.partnerCategory ? <TranslatedText text={row.original.partnerCategory.name} /> : '-'}</span>
+      ),
+    },
+    {
       id: 'tax',
-      header: 'Pajak',
+      header: bi('Pajak', 'Tax'),
       cell: ({ row }) => <Badge variant={row.original.isPkp ? 'success' : 'neutral'}>{row.original.isPkp ? 'PKP' : 'Non-PKP'}</Badge>,
     },
     {
       id: 'creditLimit',
-      header: 'Batas Kredit',
+      header: bi('Batas Kredit', 'Credit Limit'),
       meta: { align: 'right' },
       cell: ({ row }) => (Number(row.original.creditLimit) === 0 ? bi('Tanpa batas', 'Unlimited') : formatCurrency(row.original.creditLimit)),
     },
@@ -216,6 +229,7 @@ export default function CustomersPage(): ReactNode {
                   taxIdType: row.original.taxIdType ?? '',
                   taxIdNumber: row.original.taxIdNumber ?? '',
                   nitku: row.original.nitku ?? '',
+                  partnerCategoryId: row.original.partnerCategoryId ?? '',
                   isPkp: row.original.isPkp,
                   isActive: row.original.isActive,
                 });
@@ -262,6 +276,7 @@ export default function CustomersPage(): ReactNode {
                   taxIdType: '',
                   taxIdNumber: '',
                   nitku: '',
+                  partnerCategoryId: '',
                   isPkp: false,
                   isActive: true,
                 });
@@ -287,6 +302,7 @@ export default function CustomersPage(): ReactNode {
           <option value="true">{t('common.active')}</option>
           <option value="false">{t('common.inactive')}</option>
         </Select>
+        <PartnerCategoryFilter type="CUSTOMER" value={categoryFilter} onChange={(v) => lp.setParam('partnerCategoryId', v)} />
       </DataTableToolbar>
 
       <DataTable
@@ -326,6 +342,11 @@ export default function CustomersPage(): ReactNode {
               <Input id="cust-name" placeholder="CV Maju Bersama" {...form.register('name')} />
             </FormField>
           </div>
+          <FormField id="cust-category" label={bi('Kategori', 'Category')}>
+            <Select id="cust-category" {...form.register('partnerCategoryId')}>
+              <PartnerCategoryOptions type="CUSTOMER" keepId={editing?.partnerCategoryId} />
+            </Select>
+          </FormField>
           <div className="grid gap-4 sm:grid-cols-3">
             <FormField id="cust-city" label={bi('Kota', 'City')}>
               <Input id="cust-city" {...form.register('city')} />

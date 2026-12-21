@@ -22,6 +22,7 @@ export const partnerBaseSchema = z
     email: z.string().max(150).optional(),
     contactPerson: z.string().max(150).optional(),
     taxIdType: z.enum(['', ...TAX_ID_TYPES]),
+    partnerCategoryId: z.string(),
     taxIdNumber: z.string().max(30).optional(),
     nitku: z.string().max(22).optional(),
     isPkp: z.boolean(),
@@ -59,6 +60,7 @@ export function buildPartnerPayload(v: PartnerBaseValues): Record<string, unknow
     name: v.name.trim(),
     isPkp: v.isPkp,
     isActive: v.isActive,
+    partnerCategoryId: v.partnerCategoryId || null,
   };
   if (v.address?.trim()) payload.address = v.address.trim();
   if (v.city?.trim()) payload.city = v.city.trim();
