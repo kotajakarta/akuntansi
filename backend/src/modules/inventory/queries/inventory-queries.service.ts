@@ -6,7 +6,7 @@ import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { ListBalancesQuery, ListLowStockQuery, ListMovementsQuery } from './dto/inventory-queries.dto';
 
 const BALANCE_INCLUDE = {
-  product: { select: { sku: true, name: true, baseUom: { select: { code: true } } } },
+  product: { select: { sku: true, name: true, avgCost: true, baseUom: { select: { code: true } } } },
   warehouse: { select: { code: true, name: true } },
 } as const satisfies Prisma.StockBalanceInclude;
 

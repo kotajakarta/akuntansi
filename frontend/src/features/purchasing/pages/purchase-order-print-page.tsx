@@ -100,11 +100,11 @@ export default function PurchaseOrderPrintPage(): ReactNode {
           </div>
           <div className="flex justify-between">
             <span>Diskon</span>
-            <span className="font-mono">-{formatCurrency(doc.discountAmount)}</span>
+            <span className="font-mono">-{formatCurrency(doc.discountTotal)}</span>
           </div>
           <div className="flex justify-between">
             <span>PPN</span>
-            <span className="font-mono">{formatCurrency(doc.taxAmount)}</span>
+            <span className="font-mono">{formatCurrency(doc.taxTotal)}</span>
           </div>
           <div className="flex justify-between border-t-2 border-slate-800 pt-1.5 text-sm font-bold">
             <span>Grand Total</span>

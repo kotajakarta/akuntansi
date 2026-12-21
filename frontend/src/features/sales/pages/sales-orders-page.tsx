@@ -24,7 +24,9 @@ export interface SalesOrderLineView {
   productId: string;
   uomId: string;
   qty: string;
-  shippedQty: string;
+  baseQty: string;
+  conversionFactor: string;
+  shippedBaseQty: string;
   unitPrice: string;
   discountPercent: string;
   lineTotal: string;
@@ -39,8 +41,9 @@ export interface SalesOrderItem {
   status: string;
   paymentTermDays: number;
   subtotal: string;
-  discountAmount: string;
-  taxAmount: string;
+  discountTotal: string;
+  dppTotal: string;
+  taxTotal: string;
   grandTotal: string;
   notes: string | null;
   customer: { id: string; code: string; name: string; address: string | null; paymentTermDays: number };
@@ -65,8 +68,9 @@ interface ProductOption {
 interface TaxRateOption {
   id: string;
   name: string;
-  rate: string;
-  isDefault: boolean;
+  ratePercent: string;
+  dppNumerator: number;
+  dppDenominator: number;
 }
 
 const soLineSchema = z.object({
@@ -170,14 +174,19 @@ export default function SalesOrdersPage(): ReactNode {
   const { fields, append, remove } = useFieldArray({ control: form.control, name: 'lines' });
   const watchedLines = form.watch('lines');
 
-  const taxRateMap = new Map((taxRatesQuery.data?.items ?? []).map((t) => [t.id, String(t.rate)]));
+  const taxRateMap = new Map((taxRatesQuery.data?.items ?? []).map((t) => [t.id, t]));
   const preview = sumLinesPreview(
-    watchedLines.map((l) => ({
-      qty: l.qty || '0',
-      unitPrice: l.unitPrice || '0',
-      discountPercent: l.discountPercent || '0',
-      taxRatePercent: l.taxRateId ? (taxRateMap.get(l.taxRateId) ?? '0') : '0',
-    })),
+    watchedLines.map((l) => {
+      const tr = l.taxRateId ? taxRateMap.get(l.taxRateId) : undefined;
+      return {
+        qty: l.qty || '0',
+        unitPrice: l.unitPrice || '0',
+        discountPercent: l.discountPercent || '0',
+        taxRatePercent: tr ? String(tr.ratePercent) : '0',
+        dppNumerator: tr?.dppNumerator ?? 1,
+        dppDenominator: tr?.dppDenominator ?? 1,
+      };
+    }),
   );
 
   const resolveLinePrice = async (idx: number, productId: string, uomId: string, qty: string): Promise<void> => {
@@ -205,9 +214,9 @@ export default function SalesOrdersPage(): ReactNode {
     if (prod) {
       form.setValue(`lines.${idx}.uomId`, prod.baseUomId);
       form.setValue(`lines.${idx}.unitPrice`, prod.sellPrice);
-      const defaultTax = (taxRatesQuery.data?.items ?? []).find((t) => t.isDefault);
-      if (defaultTax && !form.getValues(`lines.${idx}.taxRateId`)) {
-        form.setValue(`lines.${idx}.taxRateId`, defaultTax.id);
+      const firstTax = taxRatesQuery.data?.items?.[0];
+      if (firstTax && !form.getValues(`lines.${idx}.taxRateId`)) {
+        form.setValue(`lines.${idx}.taxRateId`, firstTax.id);
       }
       void resolveLinePrice(idx, productId, prod.baseUomId, form.getValues(`lines.${idx}.qty`));
     }
@@ -569,7 +578,9 @@ export default function SalesOrdersPage(): ReactNode {
                       <span className="font-mono">{l.product.sku}</span> — {l.product.name} ({l.uom.code})
                     </td>
                     <td className="py-2 text-right font-mono">{formatNumber(l.qty)}</td>
-                    <td className="py-2 text-right font-mono">{formatNumber(l.shippedQty)}</td>
+                    <td className="py-2 text-right font-mono">
+                      {formatNumber(Number(l.shippedBaseQty) / (Number(l.conversionFactor) || 1))}
+                    </td>
                     <td className="py-2 text-right font-mono">{formatCurrency(l.unitPrice)}</td>
                     <td className="py-2 text-right font-mono font-medium">{formatCurrency(l.lineTotal)}</td>
                   </tr>

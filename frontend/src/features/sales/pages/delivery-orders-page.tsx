@@ -21,7 +21,9 @@ export interface DeliveryOrderLineView {
   id: string;
   salesOrderLineId: string;
   qty: string;
-  invoicedQty: string;
+  baseQty: string;
+  conversionFactor: string;
+  invoicedBaseQty: string;
   product: { id: string; sku: string; name: string };
   uom: { id: string; code: string; name: string };
 }
@@ -114,7 +116,10 @@ export default function DeliveryOrdersPage(): ReactNode {
     setDraftLines(
       so.lines
         .map((l) => {
-          const remaining = Math.max(0, Number(l.qty) - Number(l.shippedQty));
+          const remaining = Math.max(
+            0,
+            (Number(l.baseQty) - Number(l.shippedBaseQty)) / (Number(l.conversionFactor) || 1),
+          );
           return {
             salesOrderLineId: l.id,
             label: `${l.product.sku} — ${l.product.name} (${l.uom.code})`,
@@ -381,7 +386,9 @@ export default function DeliveryOrdersPage(): ReactNode {
                       <span className="font-mono">{l.product.sku}</span> — {l.product.name} ({l.uom.code})
                     </td>
                     <td className="py-2 text-right font-mono">{formatNumber(l.qty)}</td>
-                    <td className="py-2 text-right font-mono">{formatNumber(l.invoicedQty)}</td>
+                    <td className="py-2 text-right font-mono">
+                      {formatNumber(Number(l.invoicedBaseQty) / (Number(l.conversionFactor) || 1))}
+                    </td>
                   </tr>
                 ))}
               </tbody>

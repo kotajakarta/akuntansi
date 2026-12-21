@@ -19,8 +19,7 @@ interface BalanceItem {
   qtyOnHand: string;
   qtyReserved: string;
   qtyAvailable: string;
-  avgCost: string;
-  product: { sku: string; name: string; baseUom: { code: string } };
+  product: { sku: string; name: string; avgCost: string; baseUom: { code: string } };
   warehouse: { code: string; name: string };
 }
 
@@ -32,9 +31,8 @@ interface MovementItem {
   refNumber: string;
   qtyChange: string;
   unitCost: string;
-  balanceAfter: string;
+  qtyOnHandAfter: string;
   avgCostAfter: string;
-  notes: string | null;
   warehouse: { code: string; name: string };
 }
 
@@ -206,17 +204,17 @@ export default function InventoryBalancesPage(): ReactNode {
       cell: ({ row }) => <span className="font-mono font-semibold text-text-primary">{formatNumber(row.original.qtyAvailable)}</span>,
     },
     {
-      accessorKey: 'avgCost',
+      id: 'avgCost',
       header: 'HPP Rata-rata',
       meta: { align: 'right' },
-      cell: ({ row }) => <span className="font-mono">{formatCurrency(row.original.avgCost)}</span>,
+      cell: ({ row }) => <span className="font-mono">{formatCurrency(row.original.product.avgCost)}</span>,
     },
     {
       id: 'valuation',
       header: 'Valuasi',
       meta: { align: 'right' },
       cell: ({ row }) => {
-        const val = Number(row.original.qtyOnHand) * Number(row.original.avgCost);
+        const val = Number(row.original.qtyOnHand) * Number(row.original.product.avgCost);
         return <span className="font-mono font-medium">{formatCurrency(val)}</span>;
       },
     },
@@ -282,10 +280,10 @@ export default function InventoryBalancesPage(): ReactNode {
       },
     },
     {
-      accessorKey: 'balanceAfter',
+      accessorKey: 'qtyOnHandAfter',
       header: 'Saldo Akhir',
       meta: { align: 'right' },
-      cell: ({ row }) => <span className="font-mono">{formatNumber(row.original.balanceAfter)}</span>,
+      cell: ({ row }) => <span className="font-mono">{formatNumber(row.original.qtyOnHandAfter)}</span>,
     },
     {
       accessorKey: 'avgCostAfter',

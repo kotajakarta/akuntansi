@@ -25,11 +25,13 @@ export interface PurchaseOrderLineView {
   productId: string;
   uomId: string;
   qty: string;
-  receivedQty: string;
+  baseQty: string;
+  conversionFactor: string;
+  receivedBaseQty: string;
   unitPrice: string;
   discountPercent: string;
   discountAmount: string;
-  taxRate: string;
+  taxRatePercent: string;
   taxAmount: string;
   lineTotal: string;
   product: { id: string; sku: string; name: string };
@@ -44,8 +46,9 @@ export interface PurchaseOrderItem {
   status: string;
   paymentTermDays: number;
   subtotal: string;
-  discountAmount: string;
-  taxAmount: string;
+  discountTotal: string;
+  dppTotal: string;
+  taxTotal: string;
   grandTotal: string;
   notes: string | null;
   supplier: { id: string; code: string; name: string; isPkp: boolean };
@@ -70,8 +73,9 @@ interface ProductOption {
 interface TaxRateOption {
   id: string;
   name: string;
-  rate: string;
-  isDefault: boolean;
+  ratePercent: string;
+  dppNumerator: number;
+  dppDenominator: number;
 }
 
 const poLineSchema = z.object({
@@ -177,14 +181,19 @@ export default function PurchaseOrdersPage(): ReactNode {
   const { fields, append, remove } = useFieldArray({ control: form.control, name: 'lines' });
   const watchedLines = form.watch('lines');
 
-  const taxRateMap = new Map((taxRatesQuery.data?.items ?? []).map((t) => [t.id, String(t.rate)]));
+  const taxRateMap = new Map((taxRatesQuery.data?.items ?? []).map((t) => [t.id, t]));
   const preview = sumLinesPreview(
-    watchedLines.map((l) => ({
-      qty: l.qty || '0',
-      unitPrice: l.unitPrice || '0',
-      discountPercent: l.discountPercent || '0',
-      taxRatePercent: l.taxRateId ? (taxRateMap.get(l.taxRateId) ?? '0') : '0',
-    })),
+    watchedLines.map((l) => {
+      const tr = l.taxRateId ? taxRateMap.get(l.taxRateId) : undefined;
+      return {
+        qty: l.qty || '0',
+        unitPrice: l.unitPrice || '0',
+        discountPercent: l.discountPercent || '0',
+        taxRatePercent: tr ? String(tr.ratePercent) : '0',
+        dppNumerator: tr?.dppNumerator ?? 1,
+        dppDenominator: tr?.dppDenominator ?? 1,
+      };
+    }),
   );
 
   const invalidate = (): void => {
@@ -259,9 +268,9 @@ export default function PurchaseOrdersPage(): ReactNode {
     const prod = (productsQuery.data?.items ?? []).find((p) => p.id === productId);
     if (prod) {
       form.setValue(`lines.${idx}.uomId`, prod.baseUomId);
-      const defaultTax = (taxRatesQuery.data?.items ?? []).find((t) => t.isDefault);
-      if (defaultTax && !form.getValues(`lines.${idx}.taxRateId`)) {
-        form.setValue(`lines.${idx}.taxRateId`, defaultTax.id);
+      const firstTax = taxRatesQuery.data?.items?.[0];
+      if (firstTax && !form.getValues(`lines.${idx}.taxRateId`)) {
+        form.setValue(`lines.${idx}.taxRateId`, firstTax.id);
       }
     }
   };
@@ -326,7 +335,7 @@ export default function PurchaseOrdersPage(): ReactNode {
                 </Button>
               </PermissionGate>
             )}
-            {doc.status === 'PENDING_APPROVAL' && (
+            {doc.status === 'SUBMITTED' && (
               <PermissionGate permission="purchasing.approve">
                 <Button size="icon" variant="ghost" title="Setujui" onClick={() => setConfirmAction({ doc, action: 'approve' })}>
                   <Check className="h-4 w-4 text-emerald-600" />
@@ -336,7 +345,7 @@ export default function PurchaseOrdersPage(): ReactNode {
                 </Button>
               </PermissionGate>
             )}
-            {(doc.status === 'DRAFT' || doc.status === 'PENDING_APPROVAL' || doc.status === 'APPROVED') && (
+            {(doc.status === 'DRAFT' || doc.status === 'SUBMITTED' || doc.status === 'APPROVED') && (
               <PermissionGate permission="purchasing.manage">
                 <Button size="icon" variant="ghost" title="Batalkan" onClick={() => setReasonModal({ doc, type: 'cancel' })}>
                   <X className="h-4 w-4 text-fg-muted" />
@@ -374,11 +383,10 @@ export default function PurchaseOrdersPage(): ReactNode {
         <Select aria-label="Filter status" className="w-44" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
           <option value="">Semua Status</option>
           <option value="DRAFT">Draft</option>
-          <option value="PENDING_APPROVAL">Menunggu Persetujuan</option>
+          <option value="SUBMITTED">Menunggu Persetujuan</option>
           <option value="APPROVED">Disetujui</option>
           <option value="PARTIALLY_RECEIVED">Diterima Sebagian</option>
           <option value="RECEIVED">Diterima Penuh</option>
-          <option value="REJECTED">Ditolak</option>
           <option value="CANCELLED">Dibatalkan</option>
         </Select>
         <Select aria-label="Filter supplier" className="w-48" value={supplierFilter} onChange={(e) => lp.setParam('supplierId', e.target.value)}>
@@ -575,7 +583,9 @@ export default function PurchaseOrdersPage(): ReactNode {
                       <span className="font-mono">{l.product.sku}</span> — {l.product.name} ({l.uom.code})
                     </td>
                     <td className="py-2 text-right font-mono">{formatNumber(l.qty)}</td>
-                    <td className="py-2 text-right font-mono">{formatNumber(l.receivedQty)}</td>
+                    <td className="py-2 text-right font-mono">
+                      {formatNumber(Number(l.receivedBaseQty) / (Number(l.conversionFactor) || 1))}
+                    </td>
                     <td className="py-2 text-right font-mono">{formatCurrency(l.unitPrice)}</td>
                     <td className="py-2 text-right font-mono font-medium">{formatCurrency(l.lineTotal)}</td>
                   </tr>

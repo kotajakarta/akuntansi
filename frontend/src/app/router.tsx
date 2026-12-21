@@ -1,7 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import { AppShell } from '@/components/layout/app-shell';
-import { ComingSoonPage } from '@/components/shared/coming-soon-page';
 import { Skeleton } from '@/components/ui/primitives';
 import { AuthBootstrap, PermissionRoute, ProtectedRoute } from '@/features/auth/components/auth-guards';
 import { LoginPage } from '@/features/auth/pages/login-page';
@@ -30,6 +29,8 @@ const DeliveryOrderPrintPage = lazy(() => import('@/features/sales/pages/deliver
 const SalesInvoicesPage = lazy(() => import('@/features/sales/pages/sales-invoices-page'));
 const SalesInvoicePrintPage = lazy(() => import('@/features/sales/pages/sales-invoice-print-page'));
 const SalesReturnsPage = lazy(() => import('@/features/sales/pages/sales-returns-page'));
+const CashBankPage = lazy(() => import('@/features/finance/pages/cash-bank-page'));
+const PaymentsPage = lazy(() => import('@/features/finance/pages/payments-page'));
 
 function PageFallback(): ReactNode {
   return (
@@ -253,8 +254,26 @@ const router = createBrowserRouter([
               </PermissionRoute>
             ),
           },
-          { path: '/finance/cash-bank', element: <ComingSoonPage title="Kas & Bank" /> },
-          { path: '/finance/payments', element: <ComingSoonPage title="Pembayaran AP/AR" /> },
+          {
+            path: '/finance/cash-bank',
+            element: (
+              <PermissionRoute permission="finance.read">
+                <Lazy>
+                  <CashBankPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: '/finance/payments',
+            element: (
+              <PermissionRoute permission="finance.read">
+                <Lazy>
+                  <PaymentsPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
           { path: '*', element: <Navigate to="/" replace /> },
         ],
       },

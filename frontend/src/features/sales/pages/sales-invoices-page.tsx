@@ -20,7 +20,6 @@ import type { DeliveryOrderItem } from './delivery-orders-page';
 export interface SalesInvoiceLineView {
   id: string;
   qty: string;
-  returnedQty: string;
   unitPrice: string;
   discountAmount: string;
   dppAmount: string;
@@ -40,10 +39,10 @@ export interface SalesInvoiceItem {
   taxInvoiceNo: string | null;
   taxInvoiceDate: string | null;
   subtotal: string;
-  discountAmount: string;
+  discountTotal: string;
   headerDiscountAmount: string;
-  dppAmount: string;
-  taxAmount: string;
+  dppTotal: string;
+  taxTotal: string;
   grandTotal: string;
   paidAmount: string;
   creditedAmount: string;
@@ -127,7 +126,10 @@ export default function SalesInvoicesPage(): ReactNode {
     setDraftLines(
       dOrder.lines
         .map((l) => {
-          const remaining = Math.max(0, Number(l.qty) - Number(l.invoicedQty));
+          const remaining = Math.max(
+            0,
+            (Number(l.baseQty) - Number(l.invoicedBaseQty)) / (Number(l.conversionFactor) || 1),
+          );
           return {
             deliveryOrderLineId: l.id,
             label: `${l.product.sku} — ${l.product.name} (${l.uom.code})`,

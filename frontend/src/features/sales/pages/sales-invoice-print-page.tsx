@@ -102,7 +102,7 @@ export default function SalesInvoicePrintPage(): ReactNode {
           </div>
           <div className="flex justify-between">
             <span>Diskon Baris</span>
-            <span className="font-mono">-{formatCurrency(doc.discountAmount)}</span>
+            <span className="font-mono">-{formatCurrency(doc.discountTotal)}</span>
           </div>
           {Number(doc.headerDiscountAmount) > 0 && (
             <div className="flex justify-between">
@@ -112,11 +112,11 @@ export default function SalesInvoicePrintPage(): ReactNode {
           )}
           <div className="flex justify-between">
             <span>DPP</span>
-            <span className="font-mono">{formatCurrency(doc.dppAmount)}</span>
+            <span className="font-mono">{formatCurrency(doc.dppTotal)}</span>
           </div>
           <div className="flex justify-between">
             <span>PPN</span>
-            <span className="font-mono">{formatCurrency(doc.taxAmount)}</span>
+            <span className="font-mono">{formatCurrency(doc.taxTotal)}</span>
           </div>
           <div className="flex justify-between border-t-2 border-slate-800 pt-1.5 text-sm font-bold">
             <span>Grand Total</span>

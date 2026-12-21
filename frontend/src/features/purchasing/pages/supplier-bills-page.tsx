@@ -26,7 +26,8 @@ export interface SupplierBillItem {
   status: string;
   paymentStatus: string;
   subtotal: string;
-  taxAmount: string;
+  discountTotal: string;
+  taxTotal: string;
   grandTotal: string;
   paidAmount: string;
   outstanding: string;
@@ -112,7 +113,10 @@ export default function SupplierBillsPage(): ReactNode {
     setDraftLines(
       grn.lines
         .map((l) => {
-          const remaining = Math.max(0, Number(l.qty) - Number(l.billedQty));
+          const remaining = Math.max(
+            0,
+            (Number(l.baseQty) - Number(l.billedBaseQty)) / (Number(l.conversionFactor) || 1),
+          );
           return {
             goodsReceiptLineId: l.id,
             label: `${l.product.sku} — ${l.product.name} (${l.uom.code})`,

@@ -22,7 +22,9 @@ export interface GoodsReceiptLineView {
   productId: string;
   uomId: string;
   qty: string;
-  billedQty: string;
+  baseQty: string;
+  conversionFactor: string;
+  billedBaseQty: string;
   unitCost: string;
   product: { id: string; sku: string; name: string };
   uom: { id: string; code: string; name: string };
@@ -113,7 +115,10 @@ export default function GoodsReceiptsPage(): ReactNode {
     setDraftLines(
       po.lines
         .map((l) => {
-          const remaining = Math.max(0, Number(l.qty) - Number(l.receivedQty));
+          const remaining = Math.max(
+            0,
+            (Number(l.baseQty) - Number(l.receivedBaseQty)) / (Number(l.conversionFactor) || 1),
+          );
           return {
             purchaseOrderLineId: l.id,
             label: `${l.product.sku} — ${l.product.name}`,
@@ -378,7 +383,9 @@ export default function GoodsReceiptsPage(): ReactNode {
                       <span className="font-mono">{l.product.sku}</span> — {l.product.name} ({l.uom.code})
                     </td>
                     <td className="py-2 text-right font-mono">{formatNumber(l.qty)}</td>
-                    <td className="py-2 text-right font-mono">{formatNumber(l.billedQty)}</td>
+                    <td className="py-2 text-right font-mono">
+                      {formatNumber(Number(l.billedBaseQty) / (Number(l.conversionFactor) || 1))}
+                    </td>
                     <td className="py-2 text-right font-mono">{formatCurrency(l.unitCost)}</td>
                   </tr>
                 ))}

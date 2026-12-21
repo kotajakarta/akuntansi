@@ -23,7 +23,7 @@ interface AdjustmentLine {
   productId: string;
   systemQty: string;
   countedQty: string;
-  diffQty: string;
+  differenceQty: string;
   unitCost: string;
   product: { id: string; sku: string; name: string; baseUom: { code: string } };
 }
@@ -245,7 +245,7 @@ export default function StockAdjustmentsPage(): ReactNode {
                 </Button>
               </PermissionGate>
             )}
-            {doc.status === 'PENDING_APPROVAL' && (
+            {doc.status === 'SUBMITTED' && (
               <PermissionGate permission="inventory.approve">
                 <Button size="icon" variant="ghost" title="Setujui" onClick={() => setConfirmAction({ doc, action: 'approve' })}>
                   <Check className="h-4 w-4 text-emerald-600" />
@@ -255,7 +255,7 @@ export default function StockAdjustmentsPage(): ReactNode {
                 </Button>
               </PermissionGate>
             )}
-            {(doc.status === 'DRAFT' || doc.status === 'PENDING_APPROVAL') && (
+            {(doc.status === 'DRAFT' || doc.status === 'SUBMITTED') && (
               <PermissionGate permission="inventory.adjust">
                 <Button size="icon" variant="ghost" title="Batalkan" onClick={() => setConfirmAction({ doc, action: 'cancel' })}>
                   <X className="h-4 w-4 text-text-muted" />
@@ -293,7 +293,7 @@ export default function StockAdjustmentsPage(): ReactNode {
         <Select aria-label="Filter status" className="w-44" value={statusFilter} onChange={(e) => lp.setParam('status', e.target.value)}>
           <option value="">Semua Status</option>
           <option value="DRAFT">Draft</option>
-          <option value="PENDING_APPROVAL">Menunggu Persetujuan</option>
+          <option value="SUBMITTED">Menunggu Persetujuan</option>
           <option value="APPROVED">Disetujui</option>
           <option value="REJECTED">Ditolak</option>
           <option value="CANCELLED">Dibatalkan</option>
@@ -437,7 +437,7 @@ export default function StockAdjustmentsPage(): ReactNode {
                       </td>
                       <td className="py-2 text-right font-mono">{formatNumber(l.systemQty)}</td>
                       <td className="py-2 text-right font-mono">{formatNumber(l.countedQty)}</td>
-                      <td className="py-2 text-right font-mono font-semibold">{formatNumber(l.diffQty)}</td>
+                      <td className="py-2 text-right font-mono font-semibold">{formatNumber(l.differenceQty)}</td>
                       <td className="py-2 text-right font-mono">{formatCurrency(l.unitCost)}</td>
                     </tr>
                   ))}

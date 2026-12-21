@@ -119,7 +119,7 @@ export default function SalesReturnsPage(): ReactNode {
     setDraftLines(
       inv.lines
         .map((l) => {
-          const remaining = Math.max(0, Number(l.qty) - Number(l.returnedQty));
+          const remaining = Math.max(0, Number(l.qty));
           return {
             salesInvoiceLineId: l.id,
             label: `${l.product.sku} — ${l.product.name} (${l.uom.code})`,
