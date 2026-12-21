@@ -2,6 +2,7 @@ import argon2 from 'argon2';
 import type { Prisma } from '../src/generated/prisma/client';
 import type { AccountMappingKey, DocumentType } from '../src/generated/prisma/enums';
 import { ACCOUNT_MAPPING_TEMPLATE } from './seed-data/account-mappings';
+import { CASH_BANK_TEMPLATE } from './seed-data/cash-bank-accounts';
 import { COA_TEMPLATE } from './seed-data/coa';
 import { DOCUMENT_FORMAT_TEMPLATE } from './seed-data/document-formats';
 import { PRICE_LIST_TEMPLATE } from './seed-data/price-lists';
@@ -19,6 +20,7 @@ export type SeedSummary = {
   priceLists: number;
   documentFormats: number;
   fiscalPeriods: number;
+  cashBankAccounts: number;
   adminCreated: boolean;
 };
 
@@ -54,6 +56,7 @@ export async function runSeed(db: Prisma.TransactionClient, admin: SeedAdmin, no
   await seedCompanySetting(db, taxRateIds);
   await seedAccounts(db);
   await seedAccountMappings(db);
+  await seedCashBankAccounts(db);
   await seedDocumentFormats(db);
   await seedByCode(db.uom, UOM_TEMPLATE);
   await seedByCode(db.warehouse, WAREHOUSE_TEMPLATE);
@@ -70,6 +73,7 @@ export async function runSeed(db: Prisma.TransactionClient, admin: SeedAdmin, no
     priceLists: await db.priceList.count({ where: { deletedAt: null } }),
     documentFormats: await db.documentNumberFormat.count(),
     fiscalPeriods: await db.fiscalPeriod.count(),
+    cashBankAccounts: await db.cashBankAccount.count({ where: { deletedAt: null } }),
     adminCreated,
   };
 }
@@ -142,6 +146,15 @@ async function seedAccountMappings(db: Prisma.TransactionClient): Promise<void> 
   for (const [key, code] of entries) {
     const account = await db.account.findFirstOrThrow({ where: { code, deletedAt: null } });
     await db.accountMapping.upsert({ where: { key }, update: {}, create: { key, accountId: account.id } });
+  }
+}
+
+async function seedCashBankAccounts(db: Prisma.TransactionClient): Promise<void> {
+  for (const item of CASH_BANK_TEMPLATE) {
+    const existing = await db.cashBankAccount.findFirst({ where: { code: item.code, deletedAt: null } });
+    if (existing) continue;
+    const account = await db.account.findFirstOrThrow({ where: { code: item.accountCode, deletedAt: null } });
+    await db.cashBankAccount.create({ data: { code: item.code, name: item.name, accountId: account.id } });
   }
 }
 

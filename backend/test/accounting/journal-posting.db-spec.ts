@@ -107,4 +107,43 @@ describe('JournalPostingService.post', () => {
       expect((error as Error).message).toBe('Pemetaan akun INVENTORY_ADJUSTMENT belum diatur atau tidak valid');
     });
   });
+
+  it('baris dengan accountId akun Kas tersimpan', async () => {
+    await withRollback(prisma, async (tx) => {
+      const kas = await tx.account.findFirstOrThrow({ where: { code: '1-1100', deletedAt: null } });
+      const entry = await service.post(tx, {
+        date: today,
+        source: 'PAYMENT',
+        refId: REF_ID,
+        refNumber: 'RCV-TEST',
+        lines: [
+          { accountId: kas.id, debit: d('500') },
+          { key: 'AR', credit: d('500') },
+        ],
+      });
+      const lines = await tx.journalLine.findMany({ where: { journalEntryId: entry?.id }, include: { account: true } });
+      const byCode = Object.fromEntries(lines.map((l) => [l.account.code, [l.debit.toString(), l.credit.toString()]]));
+      expect(byCode).toEqual({ '1-1100': ['500', '0'], '1-1300': ['0', '500'] });
+    });
+  });
+
+  it('accountId akun induk non-postable → 422', async () => {
+    await withRollback(prisma, async (tx) => {
+      const parent = await tx.account.findFirstOrThrow({ where: { isPostable: false, deletedAt: null } });
+      const error = await captureError(() =>
+        service.post(tx, {
+          date: today,
+          source: 'PAYMENT',
+          refId: REF_ID,
+          refNumber: 'RCV-BAD',
+          lines: [
+            { accountId: parent.id, debit: d('100') },
+            { key: 'AR', credit: d('100') },
+          ],
+        }),
+      );
+      expect(error).toBeInstanceOf(UnprocessableEntityException);
+      expect((error as Error).message).toBe('Akun jurnal tidak valid');
+    });
+  });
 });

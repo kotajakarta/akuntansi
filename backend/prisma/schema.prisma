@@ -1003,6 +1003,7 @@ model SalesInvoice {
   taxTotal             Decimal             @default(0) @map("tax_total") @db.Decimal(18, 2)
   grandTotal           Decimal             @default(0) @map("grand_total") @db.Decimal(18, 2)
   paidAmount           Decimal             @default(0) @map("paid_amount") @db.Decimal(18, 2)
+  creditedAmount       Decimal             @default(0) @map("credited_amount") @db.Decimal(18, 2)
   taxInvoiceNo         String?             @map("tax_invoice_no")
   taxInvoiceDate       DateTime?           @map("tax_invoice_date") @db.Date
   lines                SalesInvoiceLine[]

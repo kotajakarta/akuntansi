@@ -7,7 +7,11 @@ import { DocumentNumberService } from '../../core/numbering/document-number.serv
 import { periodOf } from '../../core/numbering/period';
 import { RequestContext } from '../../core/request-context/request-context';
 
-export type JournalLineDraft = { key: AccountMappingKey; debit?: Prisma.Decimal; credit?: Prisma.Decimal; description?: string };
+export type JournalLineDraft = ({ key: AccountMappingKey } | { accountId: string }) & {
+  debit?: Prisma.Decimal;
+  credit?: Prisma.Decimal;
+  description?: string;
+};
 
 export type JournalDraft = {
   date: Date;
@@ -48,7 +52,10 @@ export class JournalPostingService {
     if (!totalDebit.eq(totalCredit)) throw new InternalServerErrorException('Jurnal tidak seimbang');
 
     const fiscalPeriodId = await this.lockOpenPeriod(tx, draft.date);
-    const accounts = await this.resolveAccounts(tx, [...new Set(lines.map((line) => line.key))]);
+    const keys = [...new Set(lines.filter((l): l is Extract<typeof l, { key: AccountMappingKey }> => 'key' in l).map((l) => l.key))];
+    const directIds = [...new Set(lines.filter((l): l is Extract<typeof l, { accountId: string }> => 'accountId' in l).map((l) => l.accountId))];
+    const mappedAccounts = keys.length > 0 ? await this.resolveMappedAccounts(tx, keys) : new Map<AccountMappingKey, string>();
+    if (directIds.length > 0) await this.assertDirectAccounts(tx, directIds);
     const number = await this.numbering.next(tx, 'JOURNAL', draft.date);
     const actorId = RequestContext.get()?.userId ?? null;
 
@@ -65,7 +72,7 @@ export class JournalPostingService {
         updatedById: actorId,
         lines: {
           create: lines.map((line) => ({
-            accountId: accounts.get(line.key) as string,
+            accountId: 'accountId' in line ? line.accountId : (mappedAccounts.get(line.key) as string),
             debit: line.debit,
             credit: line.credit,
             description: line.description,
@@ -95,7 +102,7 @@ export class JournalPostingService {
     return row.id;
   }
 
-  private async resolveAccounts(tx: Prisma.TransactionClient, keys: AccountMappingKey[]): Promise<Map<AccountMappingKey, string>> {
+  private async resolveMappedAccounts(tx: Prisma.TransactionClient, keys: AccountMappingKey[]): Promise<Map<AccountMappingKey, string>> {
     const mappings = await tx.accountMapping.findMany({ where: { key: { in: keys } }, include: { account: true } });
     const result = new Map<AccountMappingKey, string>();
     for (const key of keys) {
@@ -106,5 +113,13 @@ export class JournalPostingService {
       result.set(key, account.id);
     }
     return result;
+  }
+
+  private async assertDirectAccounts(tx: Prisma.TransactionClient, ids: string[]): Promise<void> {
+    const accounts = await tx.account.findMany({
+      where: { id: { in: ids }, deletedAt: null, isActive: true, isPostable: true },
+      select: { id: true },
+    });
+    if (accounts.length !== ids.length) throw new UnprocessableEntityException('Akun jurnal tidak valid');
   }
 }

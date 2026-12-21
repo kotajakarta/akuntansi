@@ -75,4 +75,17 @@ describe('runSeed', () => {
       expect(user.roles).toEqual(['SUPER_ADMIN']);
     });
   });
+
+  it('seed membuat kas/bank KAS dan BANK yang terhubung ke 1-1100/1-1200; seed kedua tidak menduplikasi', async () => {
+    await withRollback(prisma, async (tx) => {
+      await runSeed(tx, admin, now);
+      const countAfterFirst = await tx.cashBankAccount.count({ where: { deletedAt: null } });
+      await runSeed(tx, admin, now);
+      expect(await tx.cashBankAccount.count({ where: { deletedAt: null } })).toBe(countAfterFirst);
+      const kas = await tx.cashBankAccount.findFirstOrThrow({ where: { code: 'KAS', deletedAt: null }, include: { account: true } });
+      const bank = await tx.cashBankAccount.findFirstOrThrow({ where: { code: 'BANK', deletedAt: null }, include: { account: true } });
+      expect(kas.account.code).toBe('1-1100');
+      expect(bank.account.code).toBe('1-1200');
+    });
+  });
 });
