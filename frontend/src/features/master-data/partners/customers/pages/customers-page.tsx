@@ -50,7 +50,7 @@ const termsSchema = z.object({
 type TermsForm = z.infer<typeof termsSchema>;
 
 export default function CustomersPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortBy: 'code', sortOrder: 'asc' });
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -168,10 +168,10 @@ export default function CustomersPage(): ReactNode {
       id: 'creditLimit',
       header: 'Batas Kredit',
       meta: { align: 'right' },
-      cell: ({ row }) => (Number(row.original.creditLimit) === 0 ? 'Tanpa batas' : formatCurrency(row.original.creditLimit)),
+      cell: ({ row }) => (Number(row.original.creditLimit) === 0 ? bi('Tanpa batas', 'Unlimited') : formatCurrency(row.original.creditLimit)),
     },
-    { id: 'term', header: 'Termin', meta: { align: 'right' }, cell: ({ row }) => `${row.original.paymentTermDays} hari` },
-    { id: 'status', header: 'Status', cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
+    { id: 'term', header: bi('Termin', 'Terms'), meta: { align: 'right' }, cell: ({ row }) => `${row.original.paymentTermDays} ${t('common.days')}` },
+    { id: 'status', header: t('common.status'), cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
     {
       id: 'actions',
       header: '',
@@ -267,7 +267,7 @@ export default function CustomersPage(): ReactNode {
               }}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Tambah Customer
+              {t('master.customers.add')}
             </Button>
           </PermissionGate>
         }
@@ -276,21 +276,21 @@ export default function CustomersPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari kode atau nama customer..."
+        searchPlaceholder={bi('Cari kode atau nama customer...', 'Search customer code or name...')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
         <Select aria-label="Filter status" value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
-          <option value="">Semua Status</option>
-          <option value="true">Aktif</option>
-          <option value="false">Nonaktif</option>
+          <option value="">{t('common.allStatus')}</option>
+          <option value="true">{t('common.active')}</option>
+          <option value="false">{t('common.inactive')}</option>
         </Select>
       </DataTableToolbar>
 
       <DataTable
         columns={columns}
         data={listQuery.data?.items ?? []}
-        label="Daftar Customer"
+        label={t('master.customers.title')}
         isLoading={listQuery.isLoading}
         error={listQuery.error}
         onRetry={() => void listQuery.refetch()}
@@ -306,29 +306,29 @@ export default function CustomersPage(): ReactNode {
       <ModalDialog
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? `Edit Customer: ${editing.code}` : 'Tambah Customer'}
+        title={editing ? `${bi('Edit Customer', 'Edit Customer')}: ${editing.code}` : t('master.customers.add')}
         size="lg"
         footer={
           <>
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
-            <Button type="submit" form="customer-form" loading={saveMutation.isPending}>Simpan</Button>
+            <Button variant="outline" onClick={() => setModalOpen(false)}>{t('common.cancel')}</Button>
+            <Button type="submit" form="customer-form" loading={saveMutation.isPending}>{t('common.save')}</Button>
           </>
         }
       >
         <form id="customer-form" onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="cust-code" label="Kode" required error={form.formState.errors.code?.message}>
+            <FormField id="cust-code" label={t('common.code')} required error={form.formState.errors.code?.message}>
               <Input id="cust-code" placeholder="CUST-001" {...form.register('code')} />
             </FormField>
-            <FormField id="cust-name" label="Nama Customer" required error={form.formState.errors.name?.message}>
+            <FormField id="cust-name" label={bi('Nama Customer', 'Customer Name')} required error={form.formState.errors.name?.message}>
               <Input id="cust-name" placeholder="CV Maju Bersama" {...form.register('name')} />
             </FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <FormField id="cust-city" label="Kota">
+            <FormField id="cust-city" label={bi('Kota', 'City')}>
               <Input id="cust-city" {...form.register('city')} />
             </FormField>
-            <FormField id="cust-phone" label="Telepon">
+            <FormField id="cust-phone" label={bi('Telepon', 'Phone')}>
               <Input id="cust-phone" type="tel" {...form.register('phone')} />
             </FormField>
             <FormField id="cust-email" label="Email">
@@ -336,27 +336,27 @@ export default function CustomersPage(): ReactNode {
             </FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="cust-cp" label="Kontak PIC">
+            <FormField id="cust-cp" label={bi('Kontak PIC', 'Contact Person')}>
               <Input id="cust-cp" {...form.register('contactPerson')} />
             </FormField>
-            <FormField id="cust-nitku" label="NITKU (22 digit)" error={form.formState.errors.nitku?.message}>
+            <FormField id="cust-nitku" label={bi('NITKU (22 digit)', 'NITKU (22 digits)')} error={form.formState.errors.nitku?.message}>
               <Input id="cust-nitku" {...form.register('nitku')} />
             </FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="cust-taxtype" label="Jenis Identitas Pajak" error={form.formState.errors.taxIdType?.message}>
+            <FormField id="cust-taxtype" label={bi('Jenis Identitas Pajak', 'Tax ID Type')} error={form.formState.errors.taxIdType?.message}>
               <Select id="cust-taxtype" {...form.register('taxIdType')}>
-                <option value="">— Tidak ada —</option>
+                <option value="">{bi('— Tidak ada —', '— None —')}</option>
                 {TAX_ID_TYPES.map((t) => (
                   <option key={t} value={t}>{t}</option>
                 ))}
               </Select>
             </FormField>
-            <FormField id="cust-taxnum" label="Nomor Identitas Pajak" error={form.formState.errors.taxIdNumber?.message}>
+            <FormField id="cust-taxnum" label={bi('Nomor Identitas Pajak', 'Tax ID Number')} error={form.formState.errors.taxIdNumber?.message}>
               <Input id="cust-taxnum" {...form.register('taxIdNumber')} />
             </FormField>
           </div>
-          <FormField id="cust-addr" label="Alamat">
+          <FormField id="cust-addr" label={bi('Alamat', 'Address')}>
             <Textarea id="cust-addr" {...form.register('address')} />
           </FormField>
           <div className="flex flex-wrap gap-6 text-sm">
@@ -366,7 +366,7 @@ export default function CustomersPage(): ReactNode {
             </label>
             <label className="flex items-center gap-2">
               <Checkbox {...form.register('isActive')} />
-              Aktif
+              {t('common.active')}
             </label>
           </div>
         </form>
@@ -375,26 +375,26 @@ export default function CustomersPage(): ReactNode {
       <ModalDialog
         open={Boolean(termsTarget)}
         onClose={() => setTermsTarget(null)}
-        title={`Termin & Kredit: ${termsTarget?.name ?? ''}`}
-        description="Hanya dapat diubah oleh Finance atau Manager (customers.terms)."
+        title={`${bi('Termin & Kredit', 'Terms & Credit')}: ${termsTarget?.name ?? ''}`}
+        description={bi('Hanya dapat diubah oleh Finance atau Manager (customers.terms).', 'Can only be modified by Finance or Manager (customers.terms).')}
         size="sm"
         footer={
           <>
-            <Button variant="outline" onClick={() => setTermsTarget(null)}>Batal</Button>
-            <Button type="submit" form="customer-terms-form" loading={termsMutation.isPending}>Simpan</Button>
+            <Button variant="outline" onClick={() => setTermsTarget(null)}>{t('common.cancel')}</Button>
+            <Button type="submit" form="customer-terms-form" loading={termsMutation.isPending}>{t('common.save')}</Button>
           </>
         }
       >
         <form id="customer-terms-form" onSubmit={termsForm.handleSubmit((v) => termsMutation.mutate(v))} className="space-y-4">
-          <FormField id="ct-limit" label="Batas Kredit (IDR)" required hint="0 berarti tanpa batas kredit." error={termsForm.formState.errors.creditLimit?.message}>
+          <FormField id="ct-limit" label={bi('Batas Kredit (IDR)', 'Credit Limit (IDR)')} required hint={bi('0 berarti tanpa batas kredit.', '0 means unlimited credit.')} error={termsForm.formState.errors.creditLimit?.message}>
             <Input id="ct-limit" inputMode="decimal" {...termsForm.register('creditLimit')} />
           </FormField>
-          <FormField id="ct-term" label="Termin Pembayaran (Hari)" required error={termsForm.formState.errors.paymentTermDays?.message}>
+          <FormField id="ct-term" label={bi('Termin Pembayaran (Hari)', 'Payment Terms (Days)')} required error={termsForm.formState.errors.paymentTermDays?.message}>
             <Input id="ct-term" type="number" min={0} max={365} {...termsForm.register('paymentTermDays')} />
           </FormField>
-          <FormField id="ct-pl" label="Daftar Harga Khusus">
+          <FormField id="ct-pl" label={bi('Daftar Harga Khusus', 'Custom Price List')}>
             <Select id="ct-pl" {...termsForm.register('priceListId')}>
-              <option value="">— Harga Dasar Produk —</option>
+              <option value="">{bi('— Harga Dasar Produk —', '— Product Base Price —')}</option>
               {(priceListsQuery.data?.items ?? []).map((pl) => (
                 <option key={pl.id} value={pl.id}>
                   {pl.code} — {pl.name}
@@ -409,8 +409,11 @@ export default function CustomersPage(): ReactNode {
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
-        title="Hapus Customer?"
-        description={`Customer "${deleting?.name ?? ''}" hanya dapat dihapus jika tidak dipakai oleh SO atau invoice aktif.`}
+        title={bi('Hapus Customer?', 'Delete Customer?')}
+        description={bi(
+          `Customer "${deleting?.name ?? ''}" hanya dapat dihapus jika tidak dipakai oleh SO atau invoice aktif.`,
+          `Customer "${deleting?.name ?? ''}" can only be deleted if unused by active SOs or invoices.`,
+        )}
         loading={deleteMutation.isPending}
       />
     </div>

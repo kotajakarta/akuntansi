@@ -12,6 +12,7 @@ import { ModalDialog } from '@/components/ui/modal-dialog';
 import { Badge } from '@/components/ui/primitives';
 import { ApiError, apiDelete, apiPatch, apiPost } from '@/lib/api-client';
 import { formatNumber } from '@/lib/format';
+import { useT } from '@/lib/i18n/translations';
 import type { UomItem } from '@/features/master-data/uoms/pages/uoms-page';
 
 export type ProductUomRow = {
@@ -61,6 +62,7 @@ export function ProductUomsDialog({
   allUoms: UomItem[];
   onClose: () => void;
 }): ReactNode {
+  const { t, bi } = useT();
   const qc = useQueryClient();
   const [current, setCurrent] = useState<ProductItem | null>(product);
   const activeProduct = current && product && current.id === product.id ? current : product;
@@ -83,11 +85,11 @@ export function ProductUomsDialog({
       ).data,
     onSuccess: (updated) => {
       setCurrent(updated);
-      toast.success('Satuan alternatif ditambahkan');
+      toast.success(bi('Satuan alternatif ditambahkan', 'Alternative unit added'));
       form.reset({ uomId: '', conversionFactor: '12', barcode: '', isDefaultPurchase: false, isDefaultSales: false });
       void qc.invalidateQueries({ queryKey: ['products'] });
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal menambah satuan'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal menambah satuan', 'Failed to add unit')),
   });
 
   const toggleDefaultMutation = useMutation({
@@ -95,10 +97,10 @@ export function ProductUomsDialog({
       (await apiPatch<ProductItem>(`/products/${activeProduct!.id}/uoms/${uomId}`, { [field]: true })).data,
     onSuccess: (updated) => {
       setCurrent(updated);
-      toast.success('Satuan default diperbarui');
+      toast.success(bi('Satuan default diperbarui', 'Default unit updated'));
       void qc.invalidateQueries({ queryKey: ['products'] });
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Gagal memperbarui satuan'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Gagal memperbarui satuan', 'Failed to update unit')),
   });
 
   const removeMutation = useMutation({
@@ -106,10 +108,10 @@ export function ProductUomsDialog({
       (await apiDelete<ProductItem>(`/products/${activeProduct!.id}/uoms/${uomId}`)).data,
     onSuccess: (updated) => {
       setCurrent(updated);
-      toast.success('Satuan alternatif dihapus');
+      toast.success(bi('Satuan alternatif dihapus', 'Alternative unit removed'));
       void qc.invalidateQueries({ queryKey: ['products'] });
     },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Satuan sudah dipakai transaksi/daftar harga'),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : bi('Satuan sudah dipakai transaksi/daftar harga', 'Unit is already used in transactions/price lists')),
   });
 
   const usedIds = new Set((activeProduct?.uoms ?? []).map((u) => u.uomId));
@@ -122,8 +124,11 @@ export function ProductUomsDialog({
         setCurrent(null);
         onClose();
       }}
-      title={`Multi-Satuan: ${activeProduct?.name ?? ''}`}
-      description={`Satuan dasar: ${activeProduct?.baseUom.code ?? '-'}. Faktor konversi bersifat tetap setelah dibuat.`}
+      title={`${bi('Multi-Satuan', 'Multi-UOM')}: ${activeProduct?.name ?? ''}`}
+      description={bi(
+        `Satuan dasar: ${activeProduct?.baseUom.code ?? '-'}. Faktor konversi bersifat tetap setelah dibuat.`,
+        `Base unit: ${activeProduct?.baseUom.code ?? '-'}. Conversion factor is fixed once created.`,
+      )}
       size="lg"
     >
       {activeProduct ? (
@@ -132,11 +137,11 @@ export function ProductUomsDialog({
             <table className="text-left text-sm">
               <thead className="bg-surface-subtle text-xs text-fg-muted">
                 <tr>
-                  <th className="border-b border-border px-3 py-2">Satuan</th>
-                  <th className="border-b border-border px-3 py-2 text-right">Konversi</th>
+                  <th className="border-b border-border px-3 py-2">{t('common.unit')}</th>
+                  <th className="border-b border-border px-3 py-2 text-right">{bi('Konversi', 'Conversion')}</th>
                   <th className="border-b border-border px-3 py-2">Barcode</th>
                   <th className="border-b border-border px-3 py-2">Default</th>
-                  <th className="border-b border-border px-3 py-2 text-right">Aksi</th>
+                  <th className="border-b border-border px-3 py-2 text-right">{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -146,7 +151,7 @@ export function ProductUomsDialog({
                     <tr key={row.id}>
                       <td className="px-3 py-2 font-medium">
                         {row.uom.code}{' '}
-                        {isBase ? <Badge variant="info">Dasar</Badge> : null}
+                        {isBase ? <Badge variant="info">{bi('Dasar', 'Base')}</Badge> : null}
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">
                         1 {row.uom.code} = {formatNumber(row.conversionFactor)} {activeProduct.baseUom.code}
@@ -155,7 +160,7 @@ export function ProductUomsDialog({
                       <td className="px-3 py-2">
                         <div className="flex flex-wrap gap-1">
                           {row.isDefaultPurchase ? (
-                            <Badge variant="primary">Beli</Badge>
+                            <Badge variant="primary">{bi('Beli', 'Buy')}</Badge>
                           ) : (
                             <Button
                               variant="ghost"
@@ -163,11 +168,11 @@ export function ProductUomsDialog({
                               onClick={() => toggleDefaultMutation.mutate({ uomId: row.uomId, field: 'isDefaultPurchase' })}
                               className="h-6 px-1.5 text-[11px]"
                             >
-                              Set Beli
+                              {bi('Set Beli', 'Set Buy')}
                             </Button>
                           )}
                           {row.isDefaultSales ? (
-                            <Badge variant="success">Jual</Badge>
+                            <Badge variant="success">{bi('Jual', 'Sell')}</Badge>
                           ) : (
                             <Button
                               variant="ghost"
@@ -175,7 +180,7 @@ export function ProductUomsDialog({
                               onClick={() => toggleDefaultMutation.mutate({ uomId: row.uomId, field: 'isDefaultSales' })}
                               className="h-6 px-1.5 text-[11px]"
                             >
-                              Set Jual
+                              {bi('Set Jual', 'Set Sell')}
                             </Button>
                           )}
                         </div>
@@ -186,7 +191,7 @@ export function ProductUomsDialog({
                             variant="ghost"
                             size="icon"
                             onClick={() => removeMutation.mutate(row.uomId)}
-                            aria-label={`Hapus satuan ${row.uom.code}`}
+                            aria-label={`${t('common.delete')} ${row.uom.code}`}
                             className="h-7 w-7 text-destructive hover:text-destructive"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -205,11 +210,13 @@ export function ProductUomsDialog({
               onSubmit={form.handleSubmit((v) => addMutation.mutate(v))}
               className="space-y-3 rounded-md border border-border bg-surface-subtle/50 p-4"
             >
-              <p className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Tambah Satuan Alternatif</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                {bi('Tambah Satuan Alternatif', 'Add Alternative Unit')}
+              </p>
               <div className="grid gap-3 sm:grid-cols-3">
-                <FormField id="pu-uom" label="Satuan" required error={form.formState.errors.uomId?.message}>
+                <FormField id="pu-uom" label={t('common.unit')} required error={form.formState.errors.uomId?.message}>
                   <Select id="pu-uom" {...form.register('uomId')}>
-                    <option value="">Pilih satuan...</option>
+                    <option value="">{bi('Pilih satuan...', 'Select unit...')}</option>
                     {availableUoms.map((u) => (
                       <option key={u.id} value={u.id}>
                         {u.code} — {u.name}
@@ -219,13 +226,13 @@ export function ProductUomsDialog({
                 </FormField>
                 <FormField
                   id="pu-factor"
-                  label={`Isi (${activeProduct.baseUom.code})`}
+                  label={`${bi('Isi', 'Factor')} (${activeProduct.baseUom.code})`}
                   required
                   error={form.formState.errors.conversionFactor?.message}
                 >
                   <Input id="pu-factor" placeholder="24" {...form.register('conversionFactor')} />
                 </FormField>
-                <FormField id="pu-barcode" label="Barcode (opsional)">
+                <FormField id="pu-barcode" label={bi('Barcode (opsional)', 'Barcode (optional)')}>
                   <Input id="pu-barcode" placeholder="899..." {...form.register('barcode')} />
                 </FormField>
               </div>
@@ -233,16 +240,16 @@ export function ProductUomsDialog({
                 <div className="flex items-center gap-4 text-sm">
                   <label className="flex items-center gap-2">
                     <Checkbox {...form.register('isDefaultPurchase')} />
-                    Default Pembelian
+                    {bi('Default Pembelian', 'Default Purchase')}
                   </label>
                   <label className="flex items-center gap-2">
                     <Checkbox {...form.register('isDefaultSales')} />
-                    Default Penjualan
+                    {bi('Default Penjualan', 'Default Sales')}
                   </label>
                 </div>
                 <Button type="submit" size="sm" loading={addMutation.isPending}>
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  Tambah Satuan
+                  {bi('Tambah Satuan', 'Add Unit')}
                 </Button>
               </div>
             </form>

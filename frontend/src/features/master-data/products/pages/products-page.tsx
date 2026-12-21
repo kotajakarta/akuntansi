@@ -39,7 +39,7 @@ const productSchema = z.object({
 type ProductForm = z.infer<typeof productSchema>;
 
 export default function ProductsPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortBy: 'sku', sortOrder: 'asc' });
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -326,20 +326,20 @@ export default function ProductsPage(): ReactNode {
         onSortChange={lp.toggleSort}
         hasActiveFilter={lp.hasActiveFilter}
         onResetFilter={lp.resetAll}
-        emptyTitle="Belum ada produk"
-        emptyDescription="Tambahkan produk pertama untuk mulai mengelola persediaan dan transaksi."
+        emptyTitle={bi('Belum ada produk', 'No products yet')}
+        emptyDescription={bi('Tambahkan produk pertama untuk mulai mengelola persediaan dan transaksi.', 'Add your first product to start managing inventory and transactions.')}
       />
 
       <ModalDialog
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? `Edit Produk: ${editing.sku}` : 'Tambah Produk'}
-        description="HPP dihitung otomatis oleh sistem dari penerimaan barang (GRN)."
+        title={editing ? `${bi('Edit Produk', 'Edit Product')}: ${editing.sku}` : t('master.products.add')}
+        description={bi('HPP dihitung otomatis oleh sistem dari penerimaan barang (GRN).', 'COGS is automatically calculated from Goods Receipts (GRN).')}
         size="lg"
         footer={
           <>
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
-            <Button type="submit" form="product-form" loading={saveMutation.isPending}>Simpan</Button>
+            <Button variant="outline" onClick={() => setModalOpen(false)}>{t('common.cancel')}</Button>
+            <Button type="submit" form="product-form" loading={saveMutation.isPending}>{t('common.save')}</Button>
           </>
         }
       >
@@ -348,7 +348,7 @@ export default function ProductsPage(): ReactNode {
             <FormField id="prod-sku" label="SKU" required error={form.formState.errors.sku?.message}>
               <Input id="prod-sku" placeholder="PRD-001" {...form.register('sku')} />
             </FormField>
-            <FormField id="prod-barcode" label="Barcode (opsional)" error={form.formState.errors.barcode?.message}>
+            <FormField id="prod-barcode" label={bi('Barcode (opsional)', 'Barcode (optional)')} error={form.formState.errors.barcode?.message}>
               <Input id="prod-barcode" placeholder="899..." {...form.register('barcode')} />
             </FormField>
           </div>
@@ -362,9 +362,9 @@ export default function ProductsPage(): ReactNode {
             </div>
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="prod-cat" label="Kategori">
+            <FormField id="prod-cat" label={t('nav.categories')}>
               <Select id="prod-cat" {...form.register('categoryId')}>
-                <option value="">— Tanpa Kategori —</option>
+                <option value="">{bi('— Tanpa Kategori —', '— No Category —')}</option>
                 {(categoriesQuery.data?.items ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.code} — {c.name}
@@ -374,13 +374,13 @@ export default function ProductsPage(): ReactNode {
             </FormField>
             <FormField
               id="prod-uom"
-              label="Satuan Dasar"
+              label={bi('Satuan Dasar', 'Base Unit')}
               required
               error={form.formState.errors.baseUomId?.message}
-              hint={editing ? 'Satuan dasar tidak dapat diubah.' : 'Satuan terkecil untuk kartu stok.'}
+              hint={editing ? bi('Satuan dasar tidak dapat diubah.', 'Base unit cannot be changed.') : bi('Satuan terkecil untuk kartu stok.', 'Smallest unit for stock ledger.')}
             >
               <Select id="prod-uom" disabled={Boolean(editing)} {...form.register('baseUomId')}>
-                <option value="">Pilih satuan...</option>
+                <option value="">{bi('Pilih satuan...', 'Select unit...')}</option>
                 {(uomsQuery.data?.items ?? []).map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.code} — {u.name}
@@ -390,16 +390,16 @@ export default function ProductsPage(): ReactNode {
             </FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="prod-sell" label="Harga Jual Dasar (IDR)" required error={form.formState.errors.sellPrice?.message}>
+            <FormField id="prod-sell" label={bi('Harga Jual Dasar (IDR)', 'Base Selling Price (IDR)')} required error={form.formState.errors.sellPrice?.message}>
               <Input id="prod-sell" inputMode="decimal" {...form.register('sellPrice')} />
             </FormField>
-            <FormField id="prod-min" label="Minimum Stok (Reorder Point)" required error={form.formState.errors.minStock?.message}>
+            <FormField id="prod-min" label={bi('Minimum Stok (Reorder Point)', 'Minimum Stock (Reorder Point)')} required error={form.formState.errors.minStock?.message}>
               <Input id="prod-min" inputMode="decimal" {...form.register('minStock')} />
             </FormField>
           </div>
           <FormField id="prod-desc" label={t('common.description')}>
             <div className="space-y-1.5">
-              <Textarea id="prod-desc" placeholder="Catatan spesifikasi produk..." {...form.register('description')} />
+              <Textarea id="prod-desc" placeholder={bi('Catatan spesifikasi produk...', 'Product specification notes...')} {...form.register('description')} />
               <div className="flex justify-end">
                 <TranslateInputButton
                   value={form.watch('description')}
@@ -411,11 +411,11 @@ export default function ProductsPage(): ReactNode {
           <div className="flex flex-wrap gap-6 text-sm">
             <label className="flex items-center gap-2">
               <Checkbox {...form.register('taxable')} />
-              Kena PPN
+              {bi('Kena PPN', 'Taxable (VAT)')}
             </label>
             <label className="flex items-center gap-2">
               <Checkbox {...form.register('isActive')} />
-              Aktif
+              {t('common.active')}
             </label>
           </div>
         </form>
@@ -431,8 +431,11 @@ export default function ProductsPage(): ReactNode {
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
-        title="Hapus Produk?"
-        description={`Produk "${deleting?.name ?? ''}" hanya dapat dihapus jika seluruh saldo stoknya nol.`}
+        title={bi('Hapus Produk?', 'Delete Product?')}
+        description={bi(
+          `Produk "${deleting?.name ?? ''}" hanya dapat dihapus jika seluruh saldo stoknya nol.`,
+          `Product "${deleting?.name ?? ''}" can only be deleted if all stock balances are zero.`,
+        )}
         loading={deleteMutation.isPending}
       />
     </div>

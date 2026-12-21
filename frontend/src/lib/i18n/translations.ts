@@ -711,8 +711,13 @@ export function translateKey(
   return template.replace(/\{(\w+)\}/g, (_m, k: string) => String(params[k] ?? ''));
 }
 
+export function localize(locale: Locale, id: string, en: string): string {
+  return locale === 'en' ? en : id;
+}
+
 export function useT(): {
   t: (key: TranslationKey, params?: Record<string, string | number>) => string;
+  bi: (id: string, en: string) => string;
   locale: Locale;
   setLocale: (next: Locale) => void;
 } {
@@ -720,5 +725,6 @@ export function useT(): {
   const setLocale = useLocaleStore((s) => s.setLocale);
   const t = (key: TranslationKey, params?: Record<string, string | number>): string =>
     translateKey(locale, key, params);
-  return { t, locale, setLocale };
+  const bi = (id: string, en: string): string => localize(locale, id, en);
+  return { t, bi, locale, setLocale };
 }

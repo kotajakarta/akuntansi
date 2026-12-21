@@ -43,7 +43,7 @@ const supplierSchema = partnerBaseSchema.and(
 type SupplierForm = z.infer<typeof supplierSchema>;
 
 export default function SuppliersPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortBy: 'code', sortOrder: 'asc' });
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -142,8 +142,8 @@ export default function SuppliersPage(): ReactNode {
         </div>
       ),
     },
-    { id: 'term', header: 'Termin', meta: { align: 'right' }, cell: ({ row }) => `${row.original.paymentTermDays} hari` },
-    { id: 'status', header: 'Status', cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
+    { id: 'term', header: bi('Termin', 'Terms'), meta: { align: 'right' }, cell: ({ row }) => `${row.original.paymentTermDays} ${t('common.days')}` },
+    { id: 'status', header: t('common.status'), cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
     {
       id: 'actions',
       header: '',
@@ -222,7 +222,7 @@ export default function SuppliersPage(): ReactNode {
               }}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Tambah Supplier
+              {t('master.suppliers.add')}
             </Button>
           </PermissionGate>
         }
@@ -231,21 +231,21 @@ export default function SuppliersPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari kode atau nama supplier..."
+        searchPlaceholder={bi('Cari kode atau nama supplier...', 'Search supplier code or name...')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
         <Select aria-label="Filter status" value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
-          <option value="">Semua Status</option>
-          <option value="true">Aktif</option>
-          <option value="false">Nonaktif</option>
+          <option value="">{t('common.allStatus')}</option>
+          <option value="true">{t('common.active')}</option>
+          <option value="false">{t('common.inactive')}</option>
         </Select>
       </DataTableToolbar>
 
       <DataTable
         columns={columns}
         data={listQuery.data?.items ?? []}
-        label="Daftar Supplier"
+        label={t('master.suppliers.title')}
         isLoading={listQuery.isLoading}
         error={listQuery.error}
         onRetry={() => void listQuery.refetch()}
@@ -261,32 +261,32 @@ export default function SuppliersPage(): ReactNode {
       <ModalDialog
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? `Edit Supplier: ${editing.code}` : 'Tambah Supplier'}
+        title={editing ? `${bi('Edit Supplier', 'Edit Supplier')}: ${editing.code}` : t('master.suppliers.add')}
         size="lg"
         footer={
           <>
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
-            <Button type="submit" form="supplier-form" loading={saveMutation.isPending}>Simpan</Button>
+            <Button variant="outline" onClick={() => setModalOpen(false)}>{t('common.cancel')}</Button>
+            <Button type="submit" form="supplier-form" loading={saveMutation.isPending}>{t('common.save')}</Button>
           </>
         }
       >
         <form id="supplier-form" onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="sup-code" label="Kode" required error={form.formState.errors.code?.message}>
+            <FormField id="sup-code" label={t('common.code')} required error={form.formState.errors.code?.message}>
               <Input id="sup-code" placeholder="SUP-001" {...form.register('code')} />
             </FormField>
-            <FormField id="sup-term" label="Termin Pembayaran (Hari)" required error={form.formState.errors.paymentTermDays?.message}>
+            <FormField id="sup-term" label={bi('Termin Pembayaran (Hari)', 'Payment Terms (Days)')} required error={form.formState.errors.paymentTermDays?.message}>
               <Input id="sup-term" type="number" min={0} max={365} {...form.register('paymentTermDays')} />
             </FormField>
           </div>
-          <FormField id="sup-name" label="Nama Supplier" required error={form.formState.errors.name?.message}>
+          <FormField id="sup-name" label={bi('Nama Supplier', 'Supplier Name')} required error={form.formState.errors.name?.message}>
             <Input id="sup-name" placeholder="PT Sumber Makmur" {...form.register('name')} />
           </FormField>
           <div className="grid gap-4 sm:grid-cols-3">
-            <FormField id="sup-city" label="Kota">
+            <FormField id="sup-city" label={bi('Kota', 'City')}>
               <Input id="sup-city" {...form.register('city')} />
             </FormField>
-            <FormField id="sup-phone" label="Telepon">
+            <FormField id="sup-phone" label={bi('Telepon', 'Phone')}>
               <Input id="sup-phone" type="tel" {...form.register('phone')} />
             </FormField>
             <FormField id="sup-email" label="Email">
@@ -294,37 +294,37 @@ export default function SuppliersPage(): ReactNode {
             </FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="sup-cp" label="Kontak PIC">
+            <FormField id="sup-cp" label={bi('Kontak PIC', 'Contact Person')}>
               <Input id="sup-cp" {...form.register('contactPerson')} />
             </FormField>
-            <FormField id="sup-nitku" label="NITKU (22 digit)" error={form.formState.errors.nitku?.message}>
+            <FormField id="sup-nitku" label={bi('NITKU (22 digit)', 'NITKU (22 digits)')} error={form.formState.errors.nitku?.message}>
               <Input id="sup-nitku" placeholder="0123456789012345000000" {...form.register('nitku')} />
             </FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="sup-taxtype" label="Jenis Identitas Pajak" error={form.formState.errors.taxIdType?.message}>
+            <FormField id="sup-taxtype" label={bi('Jenis Identitas Pajak', 'Tax ID Type')} error={form.formState.errors.taxIdType?.message}>
               <Select id="sup-taxtype" {...form.register('taxIdType')}>
-                <option value="">— Tidak ada —</option>
+                <option value="">{bi('— Tidak ada —', '— None —')}</option>
                 {TAX_ID_TYPES.map((t) => (
                   <option key={t} value={t}>{t}</option>
                 ))}
               </Select>
             </FormField>
-            <FormField id="sup-taxnum" label="Nomor Identitas Pajak" error={form.formState.errors.taxIdNumber?.message}>
-              <Input id="sup-taxnum" placeholder="16 digit untuk NPWP/NIK" {...form.register('taxIdNumber')} />
+            <FormField id="sup-taxnum" label={bi('Nomor Identitas Pajak', 'Tax ID Number')} error={form.formState.errors.taxIdNumber?.message}>
+              <Input id="sup-taxnum" placeholder={bi('16 digit untuk NPWP/NIK', '16 digits for NPWP/NIK')} {...form.register('taxIdNumber')} />
             </FormField>
           </div>
-          <FormField id="sup-addr" label="Alamat">
+          <FormField id="sup-addr" label={bi('Alamat', 'Address')}>
             <Textarea id="sup-addr" {...form.register('address')} />
           </FormField>
           <div className="flex flex-wrap gap-6 text-sm">
             <label className="flex items-center gap-2">
               <Checkbox {...form.register('isPkp')} />
-              Pengusaha Kena Pajak (PKP)
+              {bi('Pengusaha Kena Pajak (PKP)', 'Taxable Entity (PKP)')}
             </label>
             <label className="flex items-center gap-2">
               <Checkbox {...form.register('isActive')} />
-              Aktif
+              {t('common.active')}
             </label>
           </div>
         </form>
@@ -334,8 +334,11 @@ export default function SuppliersPage(): ReactNode {
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
-        title="Hapus Supplier?"
-        description={`Supplier "${deleting?.name ?? ''}" hanya dapat dihapus jika tidak dipakai oleh PO atau tagihan aktif.`}
+        title={bi('Hapus Supplier?', 'Delete Supplier?')}
+        description={bi(
+          `Supplier "${deleting?.name ?? ''}" hanya dapat dihapus jika tidak dipakai oleh PO atau tagihan aktif.`,
+          `Supplier "${deleting?.name ?? ''}" can only be deleted if unused by active POs or bills.`,
+        )}
         loading={deleteMutation.isPending}
       />
     </div>

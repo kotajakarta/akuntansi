@@ -39,7 +39,7 @@ const priceListSchema = z.object({
 type PriceListForm = z.infer<typeof priceListSchema>;
 
 export default function PriceListsPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortBy: 'code', sortOrder: 'asc' });
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -103,17 +103,17 @@ export default function PriceListsPage(): ReactNode {
   });
 
   const columns: ColumnDef<PriceListItem, unknown>[] = [
-    { accessorKey: 'code', header: 'Kode', meta: { sortKey: 'code' }, cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.code}</span> },
-    { accessorKey: 'name', header: 'Nama Daftar Harga', meta: { sortKey: 'name' } },
+    { accessorKey: 'code', header: t('common.code'), meta: { sortKey: 'code' }, cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.code}</span> },
+    { accessorKey: 'name', header: bi('Nama Daftar Harga', 'Price List Name'), meta: { sortKey: 'name' } },
     {
       id: 'validity',
-      header: 'Masa Berlaku',
+      header: bi('Masa Berlaku', 'Validity'),
       cell: ({ row }) =>
         row.original.validFrom || row.original.validTo
-          ? `${row.original.validFrom ? formatDate(row.original.validFrom) : 'Awal'} – ${row.original.validTo ? formatDate(row.original.validTo) : 'Terbuka'}`
-          : 'Selalu berlaku',
+          ? `${row.original.validFrom ? formatDate(row.original.validFrom) : bi('Awal', 'Start')} – ${row.original.validTo ? formatDate(row.original.validTo) : bi('Terbuka', 'Open')}`
+          : bi('Selalu berlaku', 'Always valid'),
     },
-    { id: 'status', header: 'Status', cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
+    { id: 'status', header: t('common.status'), cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
     {
       id: 'actions',
       header: '',
@@ -189,21 +189,21 @@ export default function PriceListsPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari kode atau nama daftar harga..."
+        searchPlaceholder={bi('Cari kode atau nama daftar harga...', 'Search price list code or name...')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
         <Select aria-label="Filter status" value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
-          <option value="">Semua Status</option>
-          <option value="true">Aktif</option>
-          <option value="false">Nonaktif</option>
+          <option value="">{t('common.allStatus')}</option>
+          <option value="true">{t('common.active')}</option>
+          <option value="false">{t('common.inactive')}</option>
         </Select>
       </DataTableToolbar>
 
       <DataTable
         columns={columns}
         data={listQuery.data?.items ?? []}
-        label="Daftar Harga"
+        label={t('master.priceLists.title')}
         isLoading={listQuery.isLoading}
         error={listQuery.error}
         onRetry={() => void listQuery.refetch()}
@@ -219,32 +219,32 @@ export default function PriceListsPage(): ReactNode {
       <ModalDialog
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? `Edit Daftar Harga: ${editing.code}` : 'Tambah Daftar Harga'}
+        title={editing ? `${bi('Edit Daftar Harga', 'Edit Price List')}: ${editing.code}` : t('master.priceLists.add')}
         footer={
           <>
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Batal</Button>
-            <Button type="submit" form="pl-form" loading={saveMutation.isPending}>Simpan</Button>
+            <Button variant="outline" onClick={() => setModalOpen(false)}>{t('common.cancel')}</Button>
+            <Button type="submit" form="pl-form" loading={saveMutation.isPending}>{t('common.save')}</Button>
           </>
         }
       >
         <form id="pl-form" onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-4">
-          <FormField id="pl-code" label="Kode" required error={form.formState.errors.code?.message}>
+          <FormField id="pl-code" label={t('common.code')} required error={form.formState.errors.code?.message}>
             <Input id="pl-code" placeholder="GROSIR" {...form.register('code')} />
           </FormField>
-          <FormField id="pl-name" label="Nama" required error={form.formState.errors.name?.message}>
+          <FormField id="pl-name" label={t('common.name')} required error={form.formState.errors.name?.message}>
             <Input id="pl-name" placeholder="Harga Grosir" {...form.register('name')} />
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="pl-from" label="Berlaku Dari (opsional)">
+            <FormField id="pl-from" label={bi('Berlaku Dari (opsional)', 'Valid From (optional)')}>
               <Input id="pl-from" type="date" {...form.register('validFrom')} />
             </FormField>
-            <FormField id="pl-to" label="Berlaku Sampai (opsional)">
+            <FormField id="pl-to" label={bi('Berlaku Sampai (opsional)', 'Valid To (optional)')}>
               <Input id="pl-to" type="date" {...form.register('validTo')} />
             </FormField>
           </div>
           <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...form.register('isActive')} />
-            Aktif
+            {t('common.active')}
           </label>
         </form>
       </ModalDialog>
@@ -255,8 +255,11 @@ export default function PriceListsPage(): ReactNode {
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
-        title="Hapus Daftar Harga?"
-        description={`Daftar harga "${deleting?.name ?? ''}" hanya dapat dihapus jika tidak dirujuk oleh customer aktif.`}
+        title={bi('Hapus Daftar Harga?', 'Delete Price List?')}
+        description={bi(
+          `Daftar harga "${deleting?.name ?? ''}" hanya dapat dihapus jika tidak dirujuk oleh customer aktif.`,
+          `Price list "${deleting?.name ?? ''}" can only be deleted if not referenced by active customers.`,
+        )}
         loading={deleteMutation.isPending}
       />
     </div>

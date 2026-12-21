@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useT } from '@/lib/i18n/translations';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
 
@@ -33,6 +34,7 @@ export function ModalDialog({
   children,
   footer,
 }: ModalDialogProps): ReactNode {
+  const { bi } = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -78,7 +80,7 @@ export function ModalDialog({
             </h1>
             {description ? <p className="mt-0.5 text-xs text-fg-muted">{description}</p> : null}
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Tutup dialog" className="h-8 w-8 shrink-0">
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label={bi('Tutup dialog', 'Close dialog')} className="h-8 w-8 shrink-0">
             <X className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>

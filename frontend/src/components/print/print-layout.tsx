@@ -41,7 +41,7 @@ export function PrintLayout({
   backTo: string;
   children: ReactNode;
 }): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const navigate = useNavigate();
   const company = usePrintCompany();
 
@@ -62,7 +62,7 @@ export function PrintLayout({
         <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
           <div className="space-y-0.5">
             <h1 className="text-lg font-bold tracking-tight text-slate-900">
-              {company.data?.name ?? 'Nama Perusahaan'}
+              {company.data?.name ?? bi('Nama Perusahaan', 'Company Name')}
             </h1>
             {company.data?.legalName ? <p className="text-xs font-medium text-slate-600">{company.data.legalName}</p> : null}
             {company.data?.address ? <p className="text-xs text-slate-600">{company.data.address}</p> : null}

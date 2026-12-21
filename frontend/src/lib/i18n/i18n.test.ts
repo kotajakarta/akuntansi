@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { translateKey } from '@/lib/i18n/translations';
+import { localize, translateKey } from '@/lib/i18n/translations';
 import { terbilangRupiahLocalized } from '@/lib/terbilang';
 import { useLocaleStore } from '@/stores/locale.store';
 
@@ -14,6 +14,8 @@ describe('i18n core', () => {
     expect(translateKey('en', 'nav.products')).toBe('Products');
     expect(translateKey('id', 'common.itemsCount', { count: 4 })).toBe('4 baris');
     expect(translateKey('en', 'common.itemsCount', { count: 4 })).toBe('4 lines');
+    expect(localize('id', 'Semua Gudang', 'All Warehouses')).toBe('Semua Gudang');
+    expect(localize('en', 'Semua Gudang', 'All Warehouses')).toBe('All Warehouses');
   });
 
   it('menyimpan locale ke localStorage dan menyinkronkan document.documentElement.lang', () => {

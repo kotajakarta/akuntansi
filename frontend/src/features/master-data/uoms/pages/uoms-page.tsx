@@ -27,7 +27,7 @@ const uomSchema = z.object({
 type UomForm = z.infer<typeof uomSchema>;
 
 export default function UomsPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortBy: 'code', sortOrder: 'asc' });
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -131,7 +131,7 @@ export default function UomsPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari kode atau nama satuan..."
+        searchPlaceholder={bi('Cari kode atau nama satuan...', 'Search unit code or name...')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       />
@@ -139,7 +139,7 @@ export default function UomsPage(): ReactNode {
       <DataTable
         columns={columns}
         data={listQuery.data?.items ?? []}
-        label="Daftar Satuan"
+        label={t('master.uoms.title')}
         isLoading={listQuery.isLoading}
         error={listQuery.error}
         onRetry={() => void listQuery.refetch()}
@@ -155,24 +155,30 @@ export default function UomsPage(): ReactNode {
       <ModalDialog
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? 'Edit Satuan' : 'Tambah Satuan'}
+        title={editing ? bi('Edit Satuan', 'Edit Unit') : t('master.uoms.add')}
         size="sm"
         footer={
           <>
             <Button variant="outline" onClick={() => setModalOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button type="submit" form="uom-form" loading={saveMutation.isPending}>
-              Simpan
+              {t('common.save')}
             </Button>
           </>
         }
       >
         <form id="uom-form" onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-4">
-          <FormField id="uom-code" label="Kode" required error={form.formState.errors.code?.message} hint="Huruf besar dan angka, maks 10 karakter.">
+          <FormField
+            id="uom-code"
+            label={t('common.code')}
+            required
+            error={form.formState.errors.code?.message}
+            hint={bi('Huruf besar dan angka, maks 10 karakter.', 'Uppercase letters and digits, max 10 characters.')}
+          >
             <Input id="uom-code" placeholder="PCS" {...form.register('code')} />
           </FormField>
-          <FormField id="uom-name" label="Nama Satuan" required error={form.formState.errors.name?.message}>
+          <FormField id="uom-name" label={bi('Nama Satuan', 'Unit Name')} required error={form.formState.errors.name?.message}>
             <Input id="uom-name" placeholder="Pieces" {...form.register('name')} />
           </FormField>
         </form>
@@ -182,8 +188,11 @@ export default function UomsPage(): ReactNode {
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
-        title="Hapus Satuan?"
-        description={`Satuan "${deleting?.code ?? ''}" akan dihapus jika tidak dipakai oleh produk aktif.`}
+        title={bi('Hapus Satuan?', 'Delete Unit?')}
+        description={bi(
+          `Satuan "${deleting?.code ?? ''}" akan dihapus jika tidak dipakai oleh produk aktif.`,
+          `Unit "${deleting?.code ?? ''}" will be deleted if unused by active products.`,
+        )}
         loading={deleteMutation.isPending}
       />
     </div>

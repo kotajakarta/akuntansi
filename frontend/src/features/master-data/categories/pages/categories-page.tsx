@@ -37,7 +37,7 @@ const categorySchema = z.object({
 type CategoryForm = z.infer<typeof categorySchema>;
 
 export default function CategoriesPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortBy: 'code', sortOrder: 'asc' });
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -201,27 +201,33 @@ export default function CategoriesPage(): ReactNode {
         onSortChange={lp.toggleSort}
         hasActiveFilter={lp.hasActiveFilter}
         onResetFilter={lp.resetAll}
-        emptyTitle="Belum ada kategori"
-        emptyDescription="Tambahkan kategori pertama untuk mengelompokkan produk."
+        emptyTitle={bi('Belum ada kategori', 'No categories yet')}
+        emptyDescription={bi('Tambahkan kategori pertama untuk mengelompokkan produk.', 'Add your first category to group products.')}
       />
 
       <ModalDialog
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? 'Edit Kategori' : 'Tambah Kategori'}
+        title={editing ? bi('Edit Kategori', 'Edit Category') : t('master.categories.add')}
         footer={
           <>
             <Button variant="outline" onClick={() => setModalOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button type="submit" form="category-form" loading={saveMutation.isPending}>
-              Simpan
+              {t('common.save')}
             </Button>
           </>
         }
       >
         <form id="category-form" onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-4">
-          <FormField id="cat-code" label="Kode" required error={form.formState.errors.code?.message} hint="Huruf besar, angka, titik, strip, atau garis bawah.">
+          <FormField
+            id="cat-code"
+            label={t('common.code')}
+            required
+            error={form.formState.errors.code?.message}
+            hint={bi('Huruf besar, angka, titik, strip, atau garis bawah.', 'Uppercase letters, numbers, dot, dash, or underscore.')}
+          >
             <Input id="cat-code" placeholder="ELEKTRONIK" {...form.register('code')} />
           </FormField>
           <FormField id="cat-name" label={t('common.name')} required error={form.formState.errors.name?.message}>
@@ -233,9 +239,9 @@ export default function CategoriesPage(): ReactNode {
               />
             </div>
           </FormField>
-          <FormField id="cat-parent" label="Kategori Induk">
+          <FormField id="cat-parent" label={bi('Kategori Induk', 'Parent Category')}>
             <Select id="cat-parent" {...form.register('parentId')}>
-              <option value="">— Tanpa Induk —</option>
+              <option value="">{bi('— Tanpa Induk —', '— No Parent —')}</option>
               {(allParents.data?.items ?? [])
                 .filter((p) => p.id !== editing?.id)
                 .map((p) => (
@@ -247,7 +253,7 @@ export default function CategoriesPage(): ReactNode {
           </FormField>
           <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...form.register('isActive')} />
-            Aktif
+            {t('common.active')}
           </label>
         </form>
       </ModalDialog>
@@ -256,8 +262,11 @@ export default function CategoriesPage(): ReactNode {
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
-        title="Hapus Kategori?"
-        description={`Kategori "${deleting?.name ?? ''}" akan dinonaktifkan dari daftar aktif.`}
+        title={bi('Hapus Kategori?', 'Delete Category?')}
+        description={bi(
+          `Kategori "${deleting?.name ?? ''}" akan dinonaktifkan dari daftar aktif.`,
+          `Category "${deleting?.name ?? ''}" will be deactivated from active list.`,
+        )}
         loading={deleteMutation.isPending}
       />
     </div>

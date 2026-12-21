@@ -38,7 +38,7 @@ const warehouseSchema = z.object({
 type WarehouseForm = z.infer<typeof warehouseSchema>;
 
 export default function WarehousesPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortBy: 'code', sortOrder: 'asc' });
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -103,19 +103,19 @@ export default function WarehousesPage(): ReactNode {
   });
 
   const columns: ColumnDef<WarehouseItem, unknown>[] = [
-    { accessorKey: 'code', header: 'Kode', meta: { sortKey: 'code' }, cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.code}</span> },
-    { accessorKey: 'name', header: 'Nama Gudang', meta: { sortKey: 'name' } },
+    { accessorKey: 'code', header: t('common.code'), meta: { sortKey: 'code' }, cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.code}</span> },
+    { accessorKey: 'name', header: bi('Nama Gudang', 'Warehouse Name'), meta: { sortKey: 'name' } },
     {
       id: 'type',
-      header: 'Tipe',
+      header: t('reports.type'),
       cell: ({ row }) => (
-        <Badge variant={row.original.type === 'NORMAL' ? 'info' : 'warning'}>
-          {row.original.type === 'NORMAL' ? 'Normal' : 'Barang Rusak'}
+        <Badge variant={row.original.type === 'NORMAL' ? 'info' : 'warning'} dot>
+          {row.original.type === 'NORMAL' ? 'Normal' : bi('Barang Rusak', 'Damaged Goods')}
         </Badge>
       ),
     },
-    { id: 'address', header: 'Alamat', cell: ({ row }) => <span className="text-fg-muted">{row.original.address ?? '-'}</span> },
-    { id: 'status', header: 'Status', cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
+    { id: 'address', header: bi('Alamat', 'Address'), cell: ({ row }) => <span className="text-fg-muted">{row.original.address ?? '-'}</span> },
+    { id: 'status', header: t('common.status'), cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
     {
       id: 'actions',
       header: '',
@@ -181,26 +181,26 @@ export default function WarehousesPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari kode atau nama gudang..."
+        searchPlaceholder={bi('Cari kode atau nama gudang...', 'Search warehouse code or name...')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
         <Select aria-label="Filter tipe" value={typeFilter} onChange={(e) => lp.setParam('type', e.target.value)} className="w-40">
-          <option value="">Semua Tipe</option>
+          <option value="">{bi('Semua Tipe', 'All Types')}</option>
           <option value="NORMAL">Normal</option>
-          <option value="DAMAGED">Barang Rusak</option>
+          <option value="DAMAGED">{bi('Barang Rusak', 'Damaged Goods')}</option>
         </Select>
         <Select aria-label="Filter status" value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
-          <option value="">Semua Status</option>
-          <option value="true">Aktif</option>
-          <option value="false">Nonaktif</option>
+          <option value="">{t('common.allStatus')}</option>
+          <option value="true">{t('common.active')}</option>
+          <option value="false">{t('common.inactive')}</option>
         </Select>
       </DataTableToolbar>
 
       <DataTable
         columns={columns}
         data={listQuery.data?.items ?? []}
-        label="Daftar Gudang"
+        label={t('master.warehouses.title')}
         isLoading={listQuery.isLoading}
         error={listQuery.error}
         onRetry={() => void listQuery.refetch()}
@@ -216,39 +216,39 @@ export default function WarehousesPage(): ReactNode {
       <ModalDialog
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? 'Edit Gudang' : 'Tambah Gudang'}
+        title={editing ? bi('Edit Gudang', 'Edit Warehouse') : t('master.warehouses.add')}
         footer={
           <>
             <Button variant="outline" onClick={() => setModalOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button type="submit" form="warehouse-form" loading={saveMutation.isPending}>
-              Simpan
+              {t('common.save')}
             </Button>
           </>
         }
       >
         <form id="warehouse-form" onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="wh-code" label="Kode" required error={form.formState.errors.code?.message}>
+            <FormField id="wh-code" label={t('common.code')} required error={form.formState.errors.code?.message}>
               <Input id="wh-code" placeholder="GDG-UTAMA" {...form.register('code')} />
             </FormField>
-            <FormField id="wh-type" label="Tipe Gudang" required>
+            <FormField id="wh-type" label={bi('Tipe Gudang', 'Warehouse Type')} required>
               <Select id="wh-type" {...form.register('type')}>
                 <option value="NORMAL">Normal</option>
-                <option value="DAMAGED">Barang Rusak</option>
+                <option value="DAMAGED">{bi('Barang Rusak', 'Damaged Goods')}</option>
               </Select>
             </FormField>
           </div>
-          <FormField id="wh-name" label="Nama Gudang" required error={form.formState.errors.name?.message}>
+          <FormField id="wh-name" label={bi('Nama Gudang', 'Warehouse Name')} required error={form.formState.errors.name?.message}>
             <Input id="wh-name" placeholder="Gudang Utama Jakarta" {...form.register('name')} />
           </FormField>
-          <FormField id="wh-address" label="Alamat">
-            <Textarea id="wh-address" placeholder="Alamat lengkap gudang..." {...form.register('address')} />
+          <FormField id="wh-address" label={bi('Alamat', 'Address')}>
+            <Textarea id="wh-address" placeholder={bi('Alamat lengkap gudang...', 'Full warehouse address...')} {...form.register('address')} />
           </FormField>
           <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...form.register('isActive')} />
-            Aktif
+            {t('common.active')}
           </label>
         </form>
       </ModalDialog>
@@ -257,8 +257,11 @@ export default function WarehousesPage(): ReactNode {
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
-        title="Hapus Gudang?"
-        description={`Gudang "${deleting?.name ?? ''}" hanya dapat dihapus jika tidak memiliki saldo stok.`}
+        title={bi('Hapus Gudang?', 'Delete Warehouse?')}
+        description={bi(
+          `Gudang "${deleting?.name ?? ''}" hanya dapat dihapus jika tidak memiliki saldo stok.`,
+          `Warehouse "${deleting?.name ?? ''}" can only be deleted if it has no stock balance.`,
+        )}
         loading={deleteMutation.isPending}
       />
     </div>

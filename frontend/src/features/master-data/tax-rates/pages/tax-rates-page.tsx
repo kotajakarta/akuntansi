@@ -49,7 +49,7 @@ type CreateTaxForm = z.infer<typeof createTaxSchema>;
 type EditTaxForm = z.infer<typeof editTaxSchema>;
 
 export default function TaxRatesPage(): ReactNode {
-  const { t } = useT();
+  const { t, bi } = useT();
   const lp = useListParams({ sortBy: 'code', sortOrder: 'asc' });
   const qc = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
@@ -117,15 +117,15 @@ export default function TaxRatesPage(): ReactNode {
   const columns: ColumnDef<TaxRateItem, unknown>[] = [
     { accessorKey: 'code', header: 'Kode', meta: { sortKey: 'code' }, cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.code}</span> },
     { accessorKey: 'name', header: 'Nama Tarif', meta: { sortKey: 'name' } },
-    { id: 'rate', header: 'Tarif', meta: { align: 'right' }, cell: ({ row }) => `${row.original.ratePercent}%` },
-    { id: 'dpp', header: 'Faktor DPP', meta: { align: 'right' }, cell: ({ row }) => `${row.original.dppNumerator}/${row.original.dppDenominator}` },
+    { id: 'rate', header: bi('Tarif', 'Rate'), meta: { align: 'right' }, cell: ({ row }) => `${row.original.ratePercent}%` },
+    { id: 'dpp', header: bi('Faktor DPP', 'DPP Factor'), meta: { align: 'right' }, cell: ({ row }) => `${row.original.dppNumerator}/${row.original.dppDenominator}` },
     {
       id: 'period',
-      header: 'Masa Berlaku',
+      header: bi('Masa Berlaku', 'Validity'),
       meta: { sortKey: 'validFrom' },
-      cell: ({ row }) => `${formatDate(row.original.validFrom)} – ${row.original.validTo ? formatDate(row.original.validTo) : 'Terbuka'}`,
+      cell: ({ row }) => `${formatDate(row.original.validFrom)} – ${row.original.validTo ? formatDate(row.original.validTo) : bi('Terbuka', 'Open')}`,
     },
-    { id: 'status', header: 'Status', cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
+    { id: 'status', header: t('common.status'), cell: ({ row }) => <ActiveBadge active={row.original.isActive} /> },
     {
       id: 'actions',
       header: '',
@@ -167,7 +167,7 @@ export default function TaxRatesPage(): ReactNode {
               }}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Tambah Tarif
+              {t('master.taxRates.add')}
             </Button>
           </PermissionGate>
         }
@@ -176,21 +176,21 @@ export default function TaxRatesPage(): ReactNode {
       <DataTableToolbar
         searchValue={lp.search}
         onSearchChange={(v) => lp.setParam('search', v)}
-        searchPlaceholder="Cari kode atau nama tarif..."
+        searchPlaceholder={bi('Cari kode atau nama tarif...', 'Search tax code or name...')}
         hasActiveFilter={lp.hasActiveFilter}
         onReset={lp.resetAll}
       >
         <Select aria-label="Filter status" value={isActiveFilter} onChange={(e) => lp.setParam('isActive', e.target.value)} className="w-36">
-          <option value="">Semua Status</option>
-          <option value="true">Aktif</option>
-          <option value="false">Nonaktif</option>
+          <option value="">{t('common.allStatus')}</option>
+          <option value="true">{t('common.active')}</option>
+          <option value="false">{t('common.inactive')}</option>
         </Select>
       </DataTableToolbar>
 
       <DataTable
         columns={columns}
         data={listQuery.data?.items ?? []}
-        label="Daftar Tarif Pajak"
+        label={t('master.taxRates.title')}
         isLoading={listQuery.isLoading}
         error={listQuery.error}
         onRetry={() => void listQuery.refetch()}
@@ -206,39 +206,39 @@ export default function TaxRatesPage(): ReactNode {
       <ModalDialog
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Tambah Tarif Pajak"
+        title={t('master.taxRates.add')}
         footer={
           <>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>Batal</Button>
-            <Button type="submit" form="create-tax-form" loading={createMutation.isPending}>Simpan</Button>
+            <Button variant="outline" onClick={() => setCreateOpen(false)}>{t('common.cancel')}</Button>
+            <Button type="submit" form="create-tax-form" loading={createMutation.isPending}>{t('common.save')}</Button>
           </>
         }
       >
         <form id="create-tax-form" onSubmit={createForm.handleSubmit((v) => createMutation.mutate(v))} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="tax-code" label="Kode" required error={createForm.formState.errors.code?.message}>
+            <FormField id="tax-code" label={t('common.code')} required error={createForm.formState.errors.code?.message}>
               <Input id="tax-code" placeholder="PPN12_DPP1112" {...createForm.register('code')} />
             </FormField>
-            <FormField id="tax-rate" label="Tarif (%)" required error={createForm.formState.errors.ratePercent?.message}>
+            <FormField id="tax-rate" label={bi('Tarif (%)', 'Rate (%)')} required error={createForm.formState.errors.ratePercent?.message}>
               <Input id="tax-rate" placeholder="12" {...createForm.register('ratePercent')} />
             </FormField>
           </div>
-          <FormField id="tax-name" label="Nama Tarif" required error={createForm.formState.errors.name?.message}>
+          <FormField id="tax-name" label={bi('Nama Tarif', 'Tax Name')} required error={createForm.formState.errors.name?.message}>
             <Input id="tax-name" placeholder="PPN 12% (DPP 11/12)" {...createForm.register('name')} />
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="tax-num" label="Pembilang DPP" required error={createForm.formState.errors.dppNumerator?.message}>
+            <FormField id="tax-num" label={bi('Pembilang DPP', 'DPP Numerator')} required error={createForm.formState.errors.dppNumerator?.message}>
               <Input id="tax-num" type="number" min={1} max={1000} {...createForm.register('dppNumerator')} />
             </FormField>
-            <FormField id="tax-den" label="Penyebut DPP" required error={createForm.formState.errors.dppDenominator?.message}>
+            <FormField id="tax-den" label={bi('Penyebut DPP', 'DPP Denominator')} required error={createForm.formState.errors.dppDenominator?.message}>
               <Input id="tax-den" type="number" min={1} max={1000} {...createForm.register('dppDenominator')} />
             </FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="tax-from" label="Berlaku Dari" required error={createForm.formState.errors.validFrom?.message}>
+            <FormField id="tax-from" label={bi('Berlaku Dari', 'Valid From')} required error={createForm.formState.errors.validFrom?.message}>
               <Input id="tax-from" type="date" {...createForm.register('validFrom')} />
             </FormField>
-            <FormField id="tax-to" label="Berlaku Sampai (opsional)">
+            <FormField id="tax-to" label={bi('Berlaku Sampai (opsional)', 'Valid To (optional)')}>
               <Input id="tax-to" type="date" {...createForm.register('validTo')} />
             </FormField>
           </div>
@@ -248,26 +248,26 @@ export default function TaxRatesPage(): ReactNode {
       <ModalDialog
         open={Boolean(editing)}
         onClose={() => setEditing(null)}
-        title={`Edit Tarif ${editing?.code ?? ''}`}
-        description="Hanya nama, batas masa berlaku, dan status aktif yang dapat diubah."
+        title={`${bi('Edit Tarif', 'Edit Tax Rate')} ${editing?.code ?? ''}`}
+        description={bi('Hanya nama, batas masa berlaku, dan status aktif yang dapat diubah.', 'Only name, validity end date, and active status can be changed.')}
         size="sm"
         footer={
           <>
-            <Button variant="outline" onClick={() => setEditing(null)}>Batal</Button>
-            <Button type="submit" form="edit-tax-form" loading={editMutation.isPending}>Simpan</Button>
+            <Button variant="outline" onClick={() => setEditing(null)}>{t('common.cancel')}</Button>
+            <Button type="submit" form="edit-tax-form" loading={editMutation.isPending}>{t('common.save')}</Button>
           </>
         }
       >
         <form id="edit-tax-form" onSubmit={editForm.handleSubmit((v) => editMutation.mutate(v))} className="space-y-4">
-          <FormField id="etax-name" label="Nama Tarif" required error={editForm.formState.errors.name?.message}>
+          <FormField id="etax-name" label={bi('Nama Tarif', 'Tax Name')} required error={editForm.formState.errors.name?.message}>
             <Input id="etax-name" {...editForm.register('name')} />
           </FormField>
-          <FormField id="etax-to" label="Berlaku Sampai">
+          <FormField id="etax-to" label={bi('Berlaku Sampai', 'Valid To')}>
             <Input id="etax-to" type="date" {...editForm.register('validTo')} />
           </FormField>
           <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...editForm.register('isActive')} />
-            Aktif
+            {t('common.active')}
           </label>
         </form>
       </ModalDialog>

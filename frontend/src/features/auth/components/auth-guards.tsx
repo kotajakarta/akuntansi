@@ -4,6 +4,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { EmptyState } from '@/components/shared/shared';
 import { Skeleton } from '@/components/ui/primitives';
 import { refreshAccessToken } from '@/lib/api-client';
+import { useT } from '@/lib/i18n/translations';
 import { hasPermission, type Permission } from '@/lib/permissions';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -39,13 +40,14 @@ export function ProtectedRoute(): ReactNode {
 }
 
 export function PermissionRoute({ permission, children }: { permission: Permission; children: ReactNode }): ReactNode {
+  const { bi } = useT();
   const roles = useAuthStore((s) => s.user?.roles);
   if (!hasPermission(roles, permission)) {
     return (
       <EmptyState
         icon={<ShieldAlert className="h-5 w-5 text-warning" aria-hidden="true" />}
-        title="Akses terbatas"
-        description="Peran akun Anda tidak memiliki izin untuk membuka halaman ini."
+        title={bi('Akses terbatas', 'Restricted access')}
+        description={bi('Peran akun Anda tidak memiliki izin untuk membuka halaman ini.', 'Your account role does not have permission to open this page.')}
       />
     );
   }
