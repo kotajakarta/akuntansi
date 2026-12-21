@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
+  ChevronDown,
   ChevronRight,
   LogOut,
   Menu,
@@ -24,8 +25,35 @@ import { NAV_GROUPS, ROUTE_LABELS } from './nav-config';
 
 type CompanyBrief = { name: string };
 
+const COLLAPSED_GROUPS_KEY = 'mini-erp:sidebar-collapsed-groups';
+
+function loadCollapsedGroups(): Record<string, boolean> {
+  try {
+    const raw = window.localStorage.getItem(COLLAPSED_GROUPS_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof v === 'boolean') out[k] = v;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function saveCollapsedGroups(next: Record<string, boolean>): void {
+  try {
+    window.localStorage.setItem(COLLAPSED_GROUPS_KEY, JSON.stringify(next));
+  } catch {
+    // Abaikan jika storage tidak tersedia
+  }
+}
+
 export function AppShell(): ReactNode {
   const [collapsed, setCollapsed] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() => loadCollapsedGroups());
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState('');
@@ -58,7 +86,28 @@ export function AppShell(): ReactNode {
 
   useEffect(() => {
     setMobileOpen(false);
+    const activeGroup = NAV_GROUPS.find((group) =>
+      group.items.some((item) =>
+        item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to),
+      ),
+    );
+    if (activeGroup) {
+      setCollapsedGroups((prev) => {
+        if (!prev[activeGroup.title]) return prev;
+        const next = { ...prev, [activeGroup.title]: false };
+        saveCollapsedGroups(next);
+        return next;
+      });
+    }
   }, [location.pathname]);
+
+  const toggleGroup = (title: string): void => {
+    setCollapsedGroups((prev) => {
+      const next = { ...prev, [title]: !prev[title] };
+      saveCollapsedGroups(next);
+      return next;
+    });
+  };
 
   const visibleGroups = NAV_GROUPS.map((group) => ({
     ...group,
@@ -110,43 +159,69 @@ export function AppShell(): ReactNode {
         ) : null}
       </div>
 
-      <nav aria-label="Navigasi utama" className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4">
-        {visibleGroups.map((group) => (
-          <div key={group.title}>
-            {!isCompact ? (
-              <p className="mb-1.5 px-2.5 text-[11px] font-medium uppercase tracking-wider text-fg-subtle">
-                {group.title}
-              </p>
-            ) : null}
-            <ul className="space-y-0.5">
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <li key={item.to}>
-                    <NavLink
-                      to={item.to}
-                      end={item.to === '/'}
-                      title={isCompact ? item.label : undefined}
-                      className={({ isActive }) =>
-                        cn(
-                          'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors duration-150',
-                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                          isActive
-                            ? 'bg-primary-muted text-primary'
-                            : 'text-fg-muted hover:bg-surface-hover hover:text-fg',
-                          isCompact && 'justify-center px-0',
-                        )
-                      }
-                    >
-                      <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                      {!isCompact ? <span className="truncate">{item.label}</span> : null}
-                    </NavLink>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+      <nav aria-label="Navigasi utama" className="flex-1 space-y-3 overflow-y-auto px-2.5 py-4">
+        {visibleGroups.map((group) => {
+          const isGroupCollapsed = Boolean(collapsedGroups[group.title]);
+          const hasActiveItem = group.items.some((item) =>
+            item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to),
+          );
+          const listId = `nav-group-${group.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+          return (
+            <div key={group.title}>
+              {!isCompact ? (
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.title)}
+                  aria-expanded={!isGroupCollapsed}
+                  aria-controls={listId}
+                  className={cn(
+                    'mb-1 flex w-full items-center justify-between rounded-md px-2.5 py-1 text-left text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer',
+                    'hover:bg-surface-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    hasActiveItem && isGroupCollapsed ? 'text-primary' : 'text-fg-subtle',
+                  )}
+                >
+                  <span className="truncate">{group.title}</span>
+                  <ChevronDown
+                    className={cn(
+                      'h-3.5 w-3.5 shrink-0 transition-transform duration-150',
+                      isGroupCollapsed && '-rotate-90',
+                    )}
+                    aria-hidden="true"
+                  />
+                </button>
+              ) : null}
+              {isCompact || !isGroupCollapsed ? (
+                <ul id={listId} className="space-y-0.5">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <li key={item.to}>
+                        <NavLink
+                          to={item.to}
+                          end={item.to === '/'}
+                          title={isCompact ? item.label : undefined}
+                          className={({ isActive }) =>
+                            cn(
+                              'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors duration-150',
+                              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                              isActive
+                                ? 'bg-primary-muted text-primary'
+                                : 'text-fg-muted hover:bg-surface-hover hover:text-fg',
+                              isCompact && 'justify-center px-0',
+                            )
+                          }
+                        >
+                          <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                          {!isCompact ? <span className="truncate">{item.label}</span> : null}
+                        </NavLink>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+            </div>
+          );
+        })}
       </nav>
 
       <div className="border-t border-border p-2.5">
