@@ -42,6 +42,7 @@ export const PERMISSIONS = [
   'finance.read',
   'finance.payment',
   'finance.cashbank',
+  'reporting.read',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -58,6 +59,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     'purchasing.read',
     'purchasing.manage',
     'purchasing.receive',
+    'reporting.read',
   ],
   WAREHOUSE: [
     'settings.read',
@@ -70,6 +72,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     'sales.read',
     'sales.deliver',
     'sales.return',
+    'reporting.read',
   ],
   SALES: [
     'settings.read',
@@ -80,6 +83,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     'sales.manage',
     'sales.invoice',
     'sales.return',
+    'reporting.read',
   ],
   FINANCE: [
     'settings.read',
@@ -93,6 +97,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     'finance.read',
     'finance.payment',
     'finance.cashbank',
+    'reporting.read',
   ],
 };
 
