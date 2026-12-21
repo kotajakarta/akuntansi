@@ -14,9 +14,43 @@ describe('permissions', () => {
     expect(perms.has('settings.manage')).toBe(false);
   });
 
-  it('role operasional hanya settings.read', () => {
+  it('role operasional tidak bisa mengelola user atau pengaturan', () => {
     for (const role of ['PURCHASING', 'WAREHOUSE', 'SALES', 'FINANCE'] as const) {
-      expect([...permissionsOf([role])]).toEqual(['settings.read']);
+      const perms = permissionsOf([role]);
+      expect(perms.has('settings.read')).toBe(true);
+      expect(perms.has('master.read')).toBe(true);
+      expect(perms.has('inventory.read')).toBe(true);
+      expect(perms.has('users.manage')).toBe(false);
+      expect(perms.has('settings.manage')).toBe(false);
+      expect(perms.has('master.manage')).toBe(false);
+    }
+  });
+
+  it('WAREHOUSE boleh adjust/transfer tapi tidak approve', () => {
+    const perms = permissionsOf(['WAREHOUSE']);
+    expect(perms.has('inventory.adjust')).toBe(true);
+    expect(perms.has('inventory.transfer')).toBe(true);
+    expect(perms.has('inventory.approve')).toBe(false);
+  });
+
+  it('SALES tidak boleh mengubah termin/limit customer, FINANCE boleh', () => {
+    expect(permissionsOf(['SALES']).has('customers.manage')).toBe(true);
+    expect(permissionsOf(['SALES']).has('customers.terms')).toBe(false);
+    expect(permissionsOf(['FINANCE']).has('customers.terms')).toBe(true);
+  });
+
+  it('PURCHASING mengelola produk & supplier, bukan customer/daftar harga', () => {
+    const perms = permissionsOf(['PURCHASING']);
+    expect(perms.has('products.manage')).toBe(true);
+    expect(perms.has('suppliers.manage')).toBe(true);
+    expect(perms.has('customers.manage')).toBe(false);
+    expect(perms.has('pricelists.manage')).toBe(false);
+  });
+
+  it('MANAGER memegang semua permission master & inventory', () => {
+    const perms = permissionsOf(['MANAGER']);
+    for (const p of ['master.manage', 'pricelists.manage', 'customers.terms', 'inventory.approve'] as const) {
+      expect(perms.has(p)).toBe(true);
     }
   });
 
