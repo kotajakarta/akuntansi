@@ -12,6 +12,11 @@ export default defineConfig({
   },
   server: {
     port: Number(process.env.FRONTEND_PORT ?? 3067),
+    // Hostname tambahan (dipisah koma) yang boleh mengakses dev server, mis. nama MagicDNS Tailscale dari ./dev.sh --tailscale.
+    allowedHosts: (process.env.VITE_ALLOWED_HOSTS ?? '')
+      .split(',')
+      .map((host) => host.trim())
+      .filter((host) => host !== ''),
     proxy: {
       '/api': {
         target: process.env.VITE_PROXY_TARGET ?? 'http://127.0.0.1:3068',
