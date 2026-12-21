@@ -105,6 +105,9 @@ export const ID_DICT = {
   'nav.salesReturns': 'Retur Penjualan',
   'nav.cashBank': 'Kas & Bank',
   'nav.payments': 'Pembayaran AP/AR',
+  'nav.coa': 'Bagan Akun (COA)',
+  'finance.coa.title': 'Bagan Akun (COA)',
+  'finance.coa.desc': 'Atur daftar akun dan akun yang dipakai jurnal otomatis.',
   'nav.company': 'Perusahaan',
   'nav.users': 'Pengguna',
 
@@ -458,6 +461,9 @@ export const EN_DICT: Record<TranslationKey, string> = {
   'nav.salesReturns': 'Sales Returns',
   'nav.cashBank': 'Cash & Bank',
   'nav.payments': 'AP/AR Payments',
+  'nav.coa': 'Chart of Accounts',
+  'finance.coa.title': 'Chart of Accounts (COA)',
+  'finance.coa.desc': 'Manage accounts and the accounts used by automatic journals.',
   'nav.company': 'Company',
   'nav.users': 'Users',
 

@@ -1,6 +1,7 @@
 import {
   ArrowLeftRight,
   BarChart3,
+  BookOpen,
   Boxes,
   Building2,
   ClipboardCheck,
@@ -91,6 +92,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { labelKey: 'nav.cashBank', to: '/finance/cash-bank', icon: Wallet, permission: 'finance.read' },
       { labelKey: 'nav.payments', to: '/finance/payments', icon: CreditCard, permission: 'finance.read' },
+      { labelKey: 'nav.coa', to: '/finance/coa', icon: BookOpen, permission: 'finance.read' },
     ],
   },
   {

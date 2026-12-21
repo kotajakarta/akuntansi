@@ -31,6 +31,7 @@ const SalesInvoicesPage = lazy(() => import('@/features/sales/pages/sales-invoic
 const SalesInvoicePrintPage = lazy(() => import('@/features/sales/pages/sales-invoice-print-page'));
 const SalesReturnsPage = lazy(() => import('@/features/sales/pages/sales-returns-page'));
 const CashBankPage = lazy(() => import('@/features/finance/pages/cash-bank-page'));
+const CoaPage = lazy(() => import('@/features/finance/pages/coa-page'));
 const PaymentsPage = lazy(() => import('@/features/finance/pages/payments-page'));
 const ReportsPage = lazy(() => import('@/features/reporting/pages/reports-page'));
 
@@ -282,6 +283,16 @@ const router = createBrowserRouter([
               <PermissionRoute permission="finance.read">
                 <Lazy>
                   <CashBankPage />
+                </Lazy>
+              </PermissionRoute>
+            ),
+          },
+          {
+            path: '/finance/coa',
+            element: (
+              <PermissionRoute permission="finance.read">
+                <Lazy>
+                  <CoaPage />
                 </Lazy>
               </PermissionRoute>
             ),
