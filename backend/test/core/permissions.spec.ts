@@ -90,4 +90,12 @@ describe('permissions', () => {
     expect(perms.has('finance.cashbank')).toBe(true);
     expect(perms.has('purchasing.manage')).toBe(false);
   });
+
+  it('hanya FINANCE (dan MANAGER/SUPER_ADMIN) yang boleh mengelola COA', () => {
+    expect(permissionsOf(['FINANCE']).has('finance.coa')).toBe(true);
+    expect(permissionsOf(['MANAGER']).has('finance.coa')).toBe(true);
+    for (const role of ['SALES', 'PURCHASING', 'WAREHOUSE'] as const) {
+      expect(permissionsOf([role]).has('finance.coa')).toBe(false);
+    }
+  });
 });

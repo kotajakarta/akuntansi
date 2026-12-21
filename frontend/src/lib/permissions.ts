@@ -42,6 +42,7 @@ export const PERMISSIONS = [
   'finance.read',
   'finance.payment',
   'finance.cashbank',
+  'finance.coa',
   'reporting.read',
 ] as const;
 
@@ -97,6 +98,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     'finance.read',
     'finance.payment',
     'finance.cashbank',
+    'finance.coa',
     'reporting.read',
   ],
 };
