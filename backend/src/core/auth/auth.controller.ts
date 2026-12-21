@@ -1,4 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { ResponseMessage } from '../../common/http/response-message.decorator';
 import { AppConfig } from '../config/app-config';
@@ -10,6 +12,9 @@ import { LoginDto } from './dto/login.dto';
 import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './refresh-cookie';
 import type { AuthUser, ClientMeta, LoginResult } from './types/auth-user';
 
+/** Anti brute force: 5 percobaan per menit per IP. */
+const AUTH_THROTTLE = { limit: 5, ttl: 60_000 };
+
 export type SessionView = Omit<LoginResult, 'refreshToken'>;
 
 function clientMeta(req: Request): ClientMeta {
@@ -17,6 +22,7 @@ function clientMeta(req: Request): ClientMeta {
   return { ip: req.ip ?? null, userAgent: userAgent ? userAgent.slice(0, 255) : null };
 }
 
+@ApiTags('auth')
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -25,6 +31,7 @@ export class AuthController {
   ) {}
 
   @Public()
+  @Throttle({ default: AUTH_THROTTLE })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ResponseMessage('Login berhasil')
@@ -34,6 +41,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: AUTH_THROTTLE })
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<SessionView> {
@@ -51,6 +59,7 @@ export class AuthController {
     return null;
   }
 
+  @ApiBearerAuth()
   @AuthenticatedOnly()
   @Get('me')
   me(@CurrentUser() user: AuthUser): AuthUser {

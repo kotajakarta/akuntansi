@@ -1,3 +1,4 @@
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import type { Paginated } from '../../common/pagination/paginate';
 import { ResponseMessage } from '../../common/http/response-message.decorator';
@@ -9,6 +10,8 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import type { UserView } from './user.presenter';
 import { UsersService } from './users.service';
 
+@ApiTags('users')
+@ApiBearerAuth()
 @Controller('users')
 export class UsersController {
   constructor(private readonly users: UsersService) {}

@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './core/auth/auth.module';
 import { AuditModule } from './core/audit/audit.module';
 import { AppConfigModule } from './core/config/config.module';
@@ -10,6 +12,12 @@ import { UsersModule } from './core/users/users.module';
 import { RequestContextModule } from './core/request-context/request-context.module';
 
 @Module({
-  imports: [AppConfigModule, PrismaModule, RequestContextModule, AuditModule, NumberingModule, AuthModule, UsersModule, SettingsModule, HealthModule],
+  imports: [
+    ThrottlerModule.forRoot({
+      throttlers: [{ name: 'default', ttl: 60_000, limit: 100 }],
+      errorMessage: 'Terlalu banyak permintaan, coba lagi nanti',
+    }),
+    AppConfigModule, PrismaModule, RequestContextModule, AuditModule, NumberingModule, AuthModule, UsersModule, SettingsModule, HealthModule],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
