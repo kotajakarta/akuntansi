@@ -8,6 +8,7 @@ import { HealthModule } from './core/health/health.module';
 import { NumberingModule } from './core/numbering/numbering.module';
 import { PrismaModule } from './core/prisma/prisma.module';
 import { SettingsModule } from './core/settings/settings.module';
+import { AccountingModule } from './modules/accounting/accounting.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { MasterDataModule } from './modules/master-data/master-data.module';
 import { UsersModule } from './core/users/users.module';
@@ -19,7 +20,7 @@ import { RequestContextModule } from './core/request-context/request-context.mod
       throttlers: [{ name: 'default', ttl: 60_000, limit: 100 }],
       errorMessage: 'Terlalu banyak permintaan, coba lagi nanti',
     }),
-    AppConfigModule, PrismaModule, RequestContextModule, AuditModule, NumberingModule, AuthModule, UsersModule, SettingsModule, HealthModule, MasterDataModule, InventoryModule],
+    AppConfigModule, PrismaModule, RequestContextModule, AuditModule, NumberingModule, AuthModule, UsersModule, SettingsModule, HealthModule, MasterDataModule, InventoryModule, AccountingModule],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
