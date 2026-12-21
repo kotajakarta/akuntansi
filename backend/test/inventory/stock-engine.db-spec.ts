@@ -189,4 +189,20 @@ describe('StockEngine', () => {
       ]);
     });
   });
+
+  it('OUT lalu IN dalam satu panggilan memakai basis qty setelah OUT', async () => {
+    await withRollback(prisma, async (tx) => {
+      const p = await createTestProduct(tx);
+      const a = await createTestWarehouse(tx);
+      const b = await createTestWarehouse(tx);
+      await seedStock(engine, tx, p.id, a.id, '10', '1000');
+      await seedStock(engine, tx, p.id, b.id, '10', '2000');
+      const moves = await engine.apply(tx, ref(), [
+        { kind: 'OUT', productId: p.id, warehouseId: a.id, qty: d(4) },
+        { kind: 'IN', productId: p.id, warehouseId: b.id, qty: d(4), unitCost: d(3000) },
+      ]);
+      // basis setelah OUT = 16 @1500 → (16×1500 + 4×3000) / 20 = 1800
+      expect(moves[1]?.avgCostAfter.toString()).toBe('1800');
+    });
+  });
 });

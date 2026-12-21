@@ -25,7 +25,11 @@ export type AppliedMovement = {
 type LockedProduct = { id: string; sku: string; avg_cost: Prisma.Decimal };
 type LockedBalance = { id: string; product_id: string; warehouse_id: string; qty_on_hand: Prisma.Decimal; qty_reserved: Prisma.Decimal };
 type BalanceSlot = { id: string; onHand: Prisma.Decimal; reserved: Prisma.Decimal; touched: boolean };
-type ProductSlot = { sku: string; avg: Prisma.Decimal; avgChanged: boolean; costBasisQty: Prisma.Decimal | null };
+/**
+ * dbBasisQty: basis moving average dari DB (dibaca malas, sebelum perubahan panggilan ini).
+ * basisDelta: perubahan basis oleh operasi sebelumnya dalam panggilan yang sama.
+ */
+type ProductSlot = { sku: string; avg: Prisma.Decimal; avgChanged: boolean; dbBasisQty: Prisma.Decimal | null; basisDelta: Prisma.Decimal };
 
 const MOVEMENT_TYPE: Record<StockOperation['kind'], StockMovementType> = {
   IN: 'IN',
@@ -75,7 +79,7 @@ export class StockEngine {
 
       const unitCost = await this.costFor(tx, op, product, result.qtyChange);
       if (op.kind === 'IN' || op.kind === 'OUT' || op.kind === 'COUNT') {
-        product.costBasisQty = product.costBasisQty?.add(result.qtyChange) ?? null;
+        product.basisDelta = product.basisDelta.add(result.qtyChange);
       }
       balance.onHand = result.onHand;
       balance.reserved = result.reserved;
@@ -109,8 +113,8 @@ export class StockEngine {
     const incoming = op.kind === 'IN' || (op.kind === 'COUNT' && qtyChange.gt(0));
     if (!incoming) return product.avg;
     const inCost = roundCost(op.unitCost);
-    if (product.costBasisQty === null) product.costBasisQty = await this.costBasisQty(tx, op.productId);
-    const nextAvg = nextAverageCost(product.costBasisQty, product.avg, qtyChange, inCost);
+    if (product.dbBasisQty === null) product.dbBasisQty = await this.costBasisQty(tx, op.productId);
+    const nextAvg = nextAverageCost(product.dbBasisQty.add(product.basisDelta), product.avg, qtyChange, inCost);
     if (!nextAvg.eq(product.avg)) {
       product.avg = nextAvg;
       product.avgChanged = true;
@@ -140,7 +144,7 @@ export class StockEngine {
       ORDER BY "id" FOR UPDATE`;
     if (rows.length !== ids.length) throw new UnprocessableEntityException('Produk tidak ditemukan');
     return new Map(
-      rows.map((row) => [row.id, { sku: row.sku, avg: new Prisma.Decimal(row.avg_cost), avgChanged: false, costBasisQty: null }]),
+      rows.map((row) => [row.id, { sku: row.sku, avg: new Prisma.Decimal(row.avg_cost), avgChanged: false, dbBasisQty: null, basisDelta: ZERO }]),
     );
   }
 
