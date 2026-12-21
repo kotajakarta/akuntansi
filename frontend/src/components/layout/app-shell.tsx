@@ -1,0 +1,319 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import {
+  ChevronRight,
+  LogOut,
+  Menu,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  Sun,
+  X,
+} from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ModalDialog } from '@/components/ui/modal-dialog';
+import { apiGet, apiPost } from '@/lib/api-client';
+import { hasPermission } from '@/lib/permissions';
+import { getRenderedScheme, subscribeThemeSync, toggleColorScheme, type ColorScheme } from '@/lib/theme';
+import { cn } from '@/lib/utils';
+import { useAuthStore } from '@/stores/auth.store';
+import { NAV_GROUPS, ROUTE_LABELS } from './nav-config';
+
+type CompanyBrief = { name: string };
+
+export function AppShell(): ReactNode {
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState('');
+  const [scheme, setScheme] = useState<ColorScheme>(() => getRenderedScheme());
+
+  const user = useAuthStore((s) => s.user);
+  const clearSession = useAuthStore((s) => s.clearSession);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const companyQuery = useQuery({
+    queryKey: ['settings', 'company'],
+    queryFn: async () => (await apiGet<CompanyBrief>('/settings/company')).data,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+
+  useEffect(() => subscribeThemeSync(setScheme), []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
+
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !item.permission || hasPermission(user?.roles, item.permission)),
+  })).filter((g) => g.items.length > 0);
+
+  const flatItems = visibleGroups.flatMap((g) => g.items.map((item) => ({ ...item, group: g.title })));
+  const filteredPalette = paletteQuery.trim()
+    ? flatItems.filter(
+        (i) =>
+          i.label.toLowerCase().includes(paletteQuery.trim().toLowerCase()) ||
+          i.group.toLowerCase().includes(paletteQuery.trim().toLowerCase()),
+      )
+    : flatItems;
+
+  const currentLabel = ROUTE_LABELS[location.pathname] ?? 'Halaman';
+  const companyName = companyQuery.data?.name ?? 'Mini-ERP';
+
+  const handleLogout = async (): Promise<void> => {
+    try {
+      await apiPost('/auth/logout', undefined, { skipAuthRefresh: true });
+    } catch {
+      // Tetap bersihkan sesi lokal walau server gagal
+    } finally {
+      clearSession();
+      navigate('/login', { replace: true });
+    }
+  };
+
+  const renderSidebarNav = (isCompact: boolean): ReactNode => (
+    <div className="flex h-full flex-col">
+      <div className="flex h-14 items-center justify-between border-b border-border px-3.5">
+        <Link to="/" className="flex min-w-0 items-center gap-2.5 font-semibold text-fg">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-fg">
+            ERP
+          </div>
+          {!isCompact ? <span className="truncate text-sm">{companyName}</span> : null}
+        </Link>
+        {!isCompact ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setCollapsed(true)}
+            aria-label="Perkecil sidebar"
+            className="hidden h-8 w-8 lg:inline-flex"
+          >
+            <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        ) : null}
+      </div>
+
+      <nav aria-label="Navigasi utama" className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4">
+        {visibleGroups.map((group) => (
+          <div key={group.title}>
+            {!isCompact ? (
+              <p className="mb-1.5 px-2.5 text-[11px] font-medium uppercase tracking-wider text-fg-subtle">
+                {group.title}
+              </p>
+            ) : null}
+            <ul className="space-y-0.5">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <li key={item.to}>
+                    <NavLink
+                      to={item.to}
+                      end={item.to === '/'}
+                      title={isCompact ? item.label : undefined}
+                      className={({ isActive }) =>
+                        cn(
+                          'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors duration-150',
+                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                          isActive
+                            ? 'bg-primary-muted text-primary'
+                            : 'text-fg-muted hover:bg-surface-hover hover:text-fg',
+                          isCompact && 'justify-center px-0',
+                        )
+                      }
+                    >
+                      <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      {!isCompact ? <span className="truncate">{item.label}</span> : null}
+                    </NavLink>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      <div className="border-t border-border p-2.5">
+        {isCompact ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setCollapsed(false)}
+            aria-label="Perluas sidebar"
+            className="mx-auto flex h-9 w-9"
+          >
+            <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        ) : (
+          <div className="flex items-center justify-between gap-2 rounded-md bg-surface-subtle px-2.5 py-2">
+            <div className="min-w-0">
+              <p className="truncate text-xs font-medium text-fg">{user?.fullName ?? 'Pengguna'}</p>
+              <p className="truncate text-[11px] text-fg-subtle">{user?.roles.join(', ')}</p>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleLogout}
+              aria-label="Keluar"
+              title="Keluar"
+              className="h-8 w-8 shrink-0"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-dvh bg-bg text-fg">
+      {/* Desktop Sidebar */}
+      <aside
+        className={cn(
+          'hidden shrink-0 border-r border-border bg-surface transition-[width] duration-150 lg:block',
+          collapsed ? 'w-16' : 'w-60',
+        )}
+      >
+        <div className="sticky top-0 h-dvh">{renderSidebarNav(collapsed)}</div>
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileOpen ? (
+        <div className="fixed inset-0 z-40 flex lg:hidden">
+          <div className="fixed inset-0 bg-slate-900/50" onClick={() => setMobileOpen(false)} aria-hidden="true" />
+          <aside className="relative z-50 w-64 max-w-[85vw] border-r border-border bg-surface shadow-xl">
+            <div className="absolute right-2 top-3">
+              <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} aria-label="Tutup menu">
+                <X className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+            {renderSidebarNav(false)}
+          </aside>
+        </div>
+      ) : null}
+
+      {/* Main Content */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border bg-surface/95 px-4 backdrop-blur lg:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Buka navigasi"
+              className="lg:hidden"
+            >
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            </Button>
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-fg-muted">
+              <Link to="/" className="hover:text-fg">
+                Beranda
+              </Link>
+              {location.pathname !== '/' ? (
+                <>
+                  <ChevronRight className="h-3.5 w-3.5 text-fg-subtle" aria-hidden="true" />
+                  <span className="truncate font-medium text-fg">{currentLabel}</span>
+                </>
+              ) : null}
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setPaletteQuery('');
+                setPaletteOpen(true);
+              }}
+              className="hidden gap-2 text-fg-muted sm:inline-flex"
+              aria-label="Pencarian cepat (Ctrl+K)"
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Cari menu...</span>
+              <kbd className="rounded border border-border bg-surface-subtle px-1.5 py-0.5 text-[10px] font-medium">
+                Ctrl K
+              </kbd>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setScheme(toggleColorScheme())}
+              aria-label={scheme === 'dark' ? 'Beralih ke tema terang' : 'Beralih ke tema gelap'}
+              title={scheme === 'dark' ? 'Tema terang' : 'Tema gelap'}
+            >
+              {scheme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+            </Button>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 lg:p-6">
+          <Outlet />
+        </main>
+      </div>
+
+      {/* Command Palette */}
+      <ModalDialog
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        title="Pencarian Cepat"
+        description="Lompat langsung ke modul atau halaman"
+        size="sm"
+      >
+        <div className="space-y-3">
+          <Input
+            autoFocus
+            value={paletteQuery}
+            onChange={(e) => setPaletteQuery(e.target.value)}
+            placeholder="Ketik nama menu (mis. Produk, Supplier)..."
+            aria-label="Cari menu"
+          />
+          <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border">
+            {filteredPalette.length === 0 ? (
+              <li className="px-3 py-6 text-center text-xs text-fg-muted">Menu tidak ditemukan.</li>
+            ) : (
+              filteredPalette.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <li key={item.to}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaletteOpen(false);
+                        navigate(item.to);
+                      }}
+                      className="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-surface-hover cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2 font-medium text-fg">
+                        <Icon className="h-4 w-4 text-fg-muted" aria-hidden="true" />
+                        {item.label}
+                      </span>
+                      <span className="text-xs text-fg-subtle">{item.group}</span>
+                    </button>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        </div>
+      </ModalDialog>
+    </div>
+  );
+}
