@@ -11,19 +11,19 @@ export default defineConfig({
     },
   },
   server: {
-    port: 5173,
+    port: Number(process.env.FRONTEND_PORT ?? 3067),
     proxy: {
       '/api': {
-        target: process.env.VITE_PROXY_TARGET ?? 'http://127.0.0.1:3000',
+        target: process.env.VITE_PROXY_TARGET ?? 'http://127.0.0.1:3068',
         changeOrigin: false,
       },
     },
   },
   preview: {
-    port: 4173,
+    port: Number(process.env.PREVIEW_PORT ?? 4173),
     proxy: {
       '/api': {
-        target: process.env.VITE_PROXY_TARGET ?? 'http://127.0.0.1:3000',
+        target: process.env.VITE_PROXY_TARGET ?? 'http://127.0.0.1:3068',
         changeOrigin: false,
       },
     },
