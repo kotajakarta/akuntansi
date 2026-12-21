@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#f8fafc, #09090b);
+  --surface: light-dark(#ffffff, #111114);
+  --surface-subtle: light-dark(#f1f5f9, #18181b);
+  --surface-hover: light-dark(#f1f5f9, #27272a);
+  --border: light-dark(#e2e8f0, #27272a);
+  --border-strong: light-dark(#cbd5e1, #3f3f46);
+
+  --fg: light-dark(#0f172a, #fafafa);
+  --fg-muted: light-dark(#475569, #a1a1aa);
+  --fg-subtle: light-dark(#64748b, #71717a);
+
+  --primary: light-dark(#2563eb, #3b82f6);
+  --primary-hover: light-dark(#1d4ed8, #2563eb);
+  --primary-fg: #ffffff;
+  --primary-muted: light-dark(#eff6ff, #172554);
+
+  --success: light-dark(#15803d, #22c55e);
+  --success-fg: light-dark(#14532d, #bbf7d0);
+  --success-muted: light-dark(#f0fdf4, #052e16);
+
+  --warning: light-dark(#b45309, #f59e0b);
+  --warning-fg: light-dark(#78350f, #fde68a);
+  --warning-muted: light-dark(#fffbeb, #451a03);
+
+  --destructive: light-dark(#dc2626, #ef4444);
+  --destructive-hover: light-dark(#b91c1c, #dc2626);
+  --destructive-fg: #ffffff;
+  --destructive-muted: light-dark(#fef2f2, #450a0a);
+
+  --info: light-dark(#0369a1, #38bdf8);
+  --info-fg: light-dark(#0c4a6e, #bae6fd);
+  --info-muted: light-dark(#f0f9ff, #082f49);
+
+  --ring: light-dark(#2563eb, #60a5fa);
+  --radius: 0.5rem;
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+
+  accent-color: var(--primary);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-muted: var(--primary-muted);
+  --color-success: var(--success);
+  --color-success-fg: var(--success-fg);
+  --color-success-muted: var(--success-muted);
+  --color-warning: var(--warning);
+  --color-warning-fg: var(--warning-fg);
+  --color-warning-muted: var(--warning-muted);
+  --color-destructive: var(--destructive);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-fg: var(--destructive-fg);
+  --color-destructive-muted: var(--destructive-muted);
+  --color-info: var(--info);
+  --color-info-fg: var(--info-fg);
+  --color-info-muted: var(--info-muted);
+  --color-ring: var(--ring);
+  --radius-md: var(--radius);
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Native <dialog> modal scroll containment (Modern Web Guidance: dialog) */
+dialog:modal {
+  overscroll-behavior: contain;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: auto;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  color: var(--fg);
+}
+
+dialog::backdrop {
+  background-color: rgb(15 23 42 / 0.55);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Responsive DataTable wrapper (Modern Web Guidance: responsive-table) */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+}
+
+.table-wrapper table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table-wrapper thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

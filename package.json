@@ -2,7 +2,8 @@
   "name": "mini-erp",
   "private": true,
   "workspaces": [
-    "backend"
+    "backend",
+    "frontend"
   ],
   "overrides": {
     "effect": "3.22.6"
