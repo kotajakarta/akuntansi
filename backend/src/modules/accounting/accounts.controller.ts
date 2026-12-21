@@ -1,44 +1,43 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { IsBoolean, IsEnum, IsOptional } from 'class-validator';
-import { AccountType } from '../../generated/prisma/enums';
+import { ResponseMessage } from '../../common/http/response-message.decorator';
 import { RequirePermissions } from '../../core/auth/decorators/require-permissions.decorator';
-import { PrismaService } from '../../core/prisma/prisma.service';
-import { QueryBoolean } from '../master-data/shared';
+import { AccountsService, type AccountListItem } from './accounts.service';
+import { CreateAccountDto, ListAccountsQuery, UpdateAccountDto } from './dto/account.dto';
 
-class ListAccountsQuery {
-  @IsOptional() @IsEnum(AccountType) type?: AccountType;
-  @IsOptional() @QueryBoolean() @IsBoolean() isPostable?: boolean;
-  @IsOptional() @QueryBoolean() @IsBoolean() isActive?: boolean;
-}
-
-export type AccountListItem = {
-  id: string;
-  code: string;
-  name: string;
-  type: AccountType;
-  isPostable: boolean;
-  isActive: boolean;
-};
+export type { AccountListItem } from './accounts.service';
 
 @ApiTags('accounts')
 @ApiBearerAuth()
 @Controller('accounts')
 export class AccountsController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly accounts: AccountsService) {}
 
   @RequirePermissions('finance.read')
   @Get()
-  async list(@Query() query: ListAccountsQuery): Promise<AccountListItem[]> {
-    return this.prisma.account.findMany({
-      where: {
-        deletedAt: null,
-        type: query.type,
-        isPostable: query.isPostable,
-        isActive: query.isActive,
-      },
-      select: { id: true, code: true, name: true, type: true, isPostable: true, isActive: true },
-      orderBy: { code: 'asc' },
-    });
+  list(@Query() query: ListAccountsQuery): Promise<AccountListItem[]> {
+    return this.accounts.list(query);
+  }
+
+  @RequirePermissions('finance.coa')
+  @Post()
+  @ResponseMessage('Akun dibuat')
+  create(@Body() dto: CreateAccountDto): Promise<AccountListItem> {
+    return this.accounts.create(dto);
+  }
+
+  @RequirePermissions('finance.coa')
+  @Patch(':id')
+  @ResponseMessage('Akun diperbarui')
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateAccountDto): Promise<AccountListItem> {
+    return this.accounts.update(id, dto);
+  }
+
+  @RequirePermissions('finance.coa')
+  @Delete(':id')
+  @ResponseMessage('Akun dihapus')
+  async remove(@Param('id', ParseUUIDPipe) id: string): Promise<null> {
+    await this.accounts.remove(id);
+    return null;
   }
 }
