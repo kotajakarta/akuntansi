@@ -19,7 +19,7 @@ import { ApiError, apiDelete, apiList, apiPatch, apiPost } from '@/lib/api-clien
 import { useT } from '@/lib/i18n/translations';
 import { TranslatedText } from '@/components/shared/translated-text';
 import { buildPartnerPayload, partnerBaseSchema, TAX_ID_TYPE_LABELS, TAX_ID_TYPES, type TaxIdType } from '../../tax-identity.schema';
-import { PartnerCategoryFilter, PartnerCategoryOptions } from '../../partner-category-field';
+import { PartnerCategoryFilter, PartnerCategorySelect } from '../../partner-category-field';
 
 export type SupplierItem = {
   id: string;
@@ -300,9 +300,13 @@ export default function SuppliersPage(): ReactNode {
             <Input id="sup-name" placeholder="PT Sumber Makmur" {...form.register('name')} />
           </FormField>
           <FormField id="sup-category" label={bi('Kategori', 'Category')}>
-            <Select id="sup-category" {...form.register('partnerCategoryId')}>
-              <PartnerCategoryOptions type="SUPPLIER" keepId={editing?.partnerCategoryId} />
-            </Select>
+            <PartnerCategorySelect
+              id="sup-category"
+              type="SUPPLIER"
+              value={form.watch('partnerCategoryId')}
+              onChange={(v) => form.setValue('partnerCategoryId', v, { shouldDirty: true })}
+              keepId={editing?.partnerCategoryId}
+            />
           </FormField>
           <div className="grid gap-4 sm:grid-cols-3">
             <FormField id="sup-city" label={bi('Kota', 'City')}>

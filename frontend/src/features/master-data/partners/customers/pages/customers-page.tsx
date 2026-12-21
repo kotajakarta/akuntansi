@@ -22,7 +22,7 @@ import { useT } from '@/lib/i18n/translations';
 import type { PriceListItem } from '@/features/master-data/pricing/pages/price-lists-page';
 import { buildPartnerPayload, partnerBaseSchema, TAX_ID_TYPE_LABELS, TAX_ID_TYPES, type PartnerBaseValues, type TaxIdType } from '../../tax-identity.schema';
 import { TranslatedOption, TranslatedText } from '@/components/shared/translated-text';
-import { PartnerCategoryFilter, PartnerCategoryOptions } from '../../partner-category-field';
+import { PartnerCategoryFilter, PartnerCategorySelect } from '../../partner-category-field';
 
 export type CustomerItem = {
   id: string;
@@ -343,9 +343,13 @@ export default function CustomersPage(): ReactNode {
             </FormField>
           </div>
           <FormField id="cust-category" label={bi('Kategori', 'Category')}>
-            <Select id="cust-category" {...form.register('partnerCategoryId')}>
-              <PartnerCategoryOptions type="CUSTOMER" keepId={editing?.partnerCategoryId} />
-            </Select>
+            <PartnerCategorySelect
+              id="cust-category"
+              type="CUSTOMER"
+              value={form.watch('partnerCategoryId')}
+              onChange={(v) => form.setValue('partnerCategoryId', v, { shouldDirty: true })}
+              keepId={editing?.partnerCategoryId}
+            />
           </FormField>
           <div className="grid gap-4 sm:grid-cols-3">
             <FormField id="cust-city" label={bi('Kota', 'City')}>

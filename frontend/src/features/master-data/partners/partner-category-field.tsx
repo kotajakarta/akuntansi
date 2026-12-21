@@ -6,14 +6,27 @@ import type { PartnerType } from '@/features/master-data/partner-categories/page
 import { usePartnerCategories } from '@/features/master-data/partner-categories/use-partner-categories';
 
 /**
- * Isi <option> untuk field Kategori di form partner: hanya kategori aktif sesuai tipe,
- * ditambah kategori yang sedang terpasang (`keepId`) walau sudah nonaktif agar tidak hilang saat edit.
+ * Field Kategori di form partner (terkontrol): hanya kategori aktif sesuai tipe, ditambah kategori yang sedang
+ * terpasang (`keepId`) walau sudah nonaktif. <select> dan opsinya dirender di komponen yang sama agar nilai
+ * diterapkan ulang saat opsi selesai dimuat (async).
  */
-export function PartnerCategoryOptions({ type, keepId }: { type: PartnerType; keepId?: string | null }): ReactNode {
+export function PartnerCategorySelect({
+  id,
+  type,
+  value,
+  onChange,
+  keepId,
+}: {
+  id: string;
+  type: PartnerType;
+  value: string;
+  onChange: (value: string) => void;
+  keepId?: string | null;
+}): ReactNode {
   const { bi } = useT();
   const { data } = usePartnerCategories(type);
   return (
-    <>
+    <Select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">{bi('— Tanpa Kategori —', '— No Category —')}</option>
       {data
         .filter((c) => c.isActive || c.id === keepId)
@@ -26,7 +39,7 @@ export function PartnerCategoryOptions({ type, keepId }: { type: PartnerType; ke
             suffix={c.isActive ? '' : ` (${bi('nonaktif', 'inactive')})`}
           />
         ))}
-    </>
+    </Select>
   );
 }
 

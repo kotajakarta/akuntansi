@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/stores/auth.store';
 import { useLocaleStore } from '@/stores/locale.store';
-import { PartnerCategoryOptions } from './partner-category-field';
+import { PartnerCategorySelect } from './partner-category-field';
 import CustomersPage from './customers/pages/customers-page';
 
 const json = (body: unknown): Response =>
@@ -51,9 +51,7 @@ describe('kategori partner di halaman customer/supplier', () => {
   it('opsi form hanya menampilkan kategori aktif dari tipe yang diminta', async () => {
     render(
       wrap(
-        <select aria-label="Kategori">
-          <PartnerCategoryOptions type="CUSTOMER" />
-        </select>,
+        <PartnerCategorySelect id="k" type="CUSTOMER" value="" onChange={() => undefined} />,
       ),
     );
     expect(await screen.findByRole('option', { name: 'RTL — Retail' })).toBeInTheDocument();
@@ -65,9 +63,7 @@ describe('kategori partner di halaman customer/supplier', () => {
   it('kategori nonaktif yang sedang terpasang tetap muncul saat edit', async () => {
     render(
       wrap(
-        <select aria-label="Kategori">
-          <PartnerCategoryOptions type="CUSTOMER" keepId="c-off" />
-        </select>,
+        <PartnerCategorySelect id="k" type="CUSTOMER" value="c-off" onChange={() => undefined} keepId="c-off" />,
       ),
     );
     expect(await screen.findByRole('option', { name: /OLD — Lama/ })).toBeInTheDocument();
