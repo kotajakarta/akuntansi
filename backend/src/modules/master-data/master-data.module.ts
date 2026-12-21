@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { CategoriesController } from './categories/categories.controller';
 import { CategoriesService } from './categories/categories.service';
+import { PartnerCategoriesController } from './partner-categories/partner-categories.controller';
+import { PartnerCategoriesService } from './partner-categories/partner-categories.service';
 import { CustomersController } from './partners/customers.controller';
 import { CustomersService } from './partners/customers.service';
 import { SuppliersController } from './partners/suppliers.controller';
@@ -19,8 +21,8 @@ import { WarehousesController } from './warehouses/warehouses.controller';
 import { WarehousesService } from './warehouses/warehouses.service';
 
 @Module({
-  controllers: [CategoriesController, UomsController, WarehousesController, TaxRatesController, ProductsController, SuppliersController, CustomersController, PriceListsController, PricingController],
-  providers: [CategoriesService, UomsService, WarehousesService, TaxRatesService, ProductsService, SuppliersService, CustomersService, PriceListsService, PricingService],
-  exports: [WarehousesService, ProductsService, PricingService],
+  controllers: [CategoriesController, UomsController, WarehousesController, TaxRatesController, ProductsController, SuppliersController, CustomersController, PartnerCategoriesController, PriceListsController, PricingController],
+  providers: [CategoriesService, UomsService, WarehousesService, TaxRatesService, ProductsService, SuppliersService, CustomersService, PartnerCategoriesService, PriceListsService, PricingService],
+  exports: [WarehousesService, ProductsService, PricingService, PartnerCategoriesService],
 })
 export class MasterDataModule {}
