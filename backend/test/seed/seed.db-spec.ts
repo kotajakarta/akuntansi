@@ -1,10 +1,21 @@
-import type { PrismaClient } from '../../src/generated/prisma/client';
+import type { Prisma, PrismaClient } from '../../src/generated/prisma/client';
 import { COA_TEMPLATE } from '../../prisma/seed-data/coa';
 import { runSeed } from '../../prisma/seed-runner';
 import { createTestPrisma, withRollback } from '../helpers/prisma-test-client';
 
-const admin = { username: 'superadmin', email: 'admin@contoh.co.id', password: 'kata-sandi-kuat-123' };
+const tag = `t${Date.now().toString(36)}`;
+// Username/email unik agar tidak bentrok dengan admin asli di DB (test berjalan di DB aplikasi, spec §5).
+const admin = { username: `${tag}-admin`, email: `${tag}@contoh.co.id`, password: 'kata-sandi-kuat-123' };
 const now = new Date('2026-12-21T00:00:00Z');
+
+/**
+ * Menyembunyikan SUPER_ADMIN yang sudah ada (soft delete) di dalam transaksi
+ * test yang akan di-rollback, agar perilaku "buat admin bila belum ada" teruji
+ * walau DB sudah di-seed.
+ */
+async function hideExistingAdmins(tx: Prisma.TransactionClient): Promise<void> {
+  await tx.user.updateMany({ where: { roles: { has: 'SUPER_ADMIN' }, deletedAt: null }, data: { deletedAt: now } });
+}
 
 describe('runSeed', () => {
   let prisma: PrismaClient;
@@ -19,6 +30,7 @@ describe('runSeed', () => {
 
   it('dua kali dijalankan menghasilkan jumlah baris yang sama', async () => {
     await withRollback(prisma, async (tx) => {
+      await hideExistingAdmins(tx);
       const first = await runSeed(tx, admin, now);
       const second = await runSeed(tx, admin, now);
       expect(first.adminCreated).toBe(true);
@@ -55,8 +67,9 @@ describe('runSeed', () => {
 
   it('menyimpan password admin sebagai hash argon2id dengan role SUPER_ADMIN', async () => {
     await withRollback(prisma, async (tx) => {
+      await hideExistingAdmins(tx);
       await runSeed(tx, admin, now);
-      const user = await tx.user.findUniqueOrThrow({ where: { username: 'superadmin' } });
+      const user = await tx.user.findUniqueOrThrow({ where: { username: admin.username } });
       expect(user.passwordHash.startsWith('$argon2id$')).toBe(true);
       expect(user.passwordHash).not.toContain(admin.password);
       expect(user.roles).toEqual(['SUPER_ADMIN']);
