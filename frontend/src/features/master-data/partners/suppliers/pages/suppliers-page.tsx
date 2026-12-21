@@ -16,7 +16,7 @@ import { Checkbox, Input, Select, Textarea } from '@/components/ui/input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { Badge } from '@/components/ui/primitives';
 import { ApiError, apiDelete, apiList, apiPatch, apiPost } from '@/lib/api-client';
-import { buildPartnerPayload, partnerBaseSchema, TAX_ID_TYPES, type TaxIdType } from '../tax-identity.schema';
+import { buildPartnerPayload, partnerBaseSchema, TAX_ID_TYPES, type TaxIdType } from '../../tax-identity.schema';
 
 export type SupplierItem = {
   id: string;

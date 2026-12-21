@@ -18,7 +18,7 @@ import { Badge } from '@/components/ui/primitives';
 import { ApiError, apiDelete, apiList, apiPatch, apiPost } from '@/lib/api-client';
 import { formatCurrency } from '@/lib/format';
 import type { PriceListItem } from '@/features/master-data/pricing/pages/price-lists-page';
-import { buildPartnerPayload, partnerBaseSchema, TAX_ID_TYPES, type PartnerBaseValues, type TaxIdType } from '../tax-identity.schema';
+import { buildPartnerPayload, partnerBaseSchema, TAX_ID_TYPES, type PartnerBaseValues, type TaxIdType } from '../../tax-identity.schema';
 
 export type CustomerItem = {
   id: string;
